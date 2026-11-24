@@ -164,7 +164,7 @@ PlasmoidItem {
 
         PlasmaComponents3.Label {
             visible: root.info.ok && root.info.totals !== undefined
-            text: "All time · estimated"
+            text: "All time"
             font.pixelSize: 12
             opacity: 0.65
         }
@@ -184,7 +184,7 @@ PlasmoidItem {
             font.pixelSize: 12
             opacity: 0.8
             text: root.info.balanceUsd != null
-                  ? "balance: $" + Number(root.info.balanceUsd).toFixed(2) + "  ·  set by hand"
+                  ? "balance: $" + Number(root.info.balanceUsd).toFixed(2) + "  ·  all-time est."
                   : ""
         }
 

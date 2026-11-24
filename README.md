@@ -7,10 +7,15 @@ per-session and all-time cost, remaining API balance, and a peak/off-peak indica
 
 ## Install
 
+From a checkout:
+
 ```sh
 ./src/install.sh
 # then: right-click desktop → Add Widgets → "Token Budget"
 ```
+
+Or take `token-budget-<version>.zip` from
+[Releases](https://github.com/GeeNuTz/token-budget/releases), unzip it and run `./src/install.sh`.
 
 Requires Plasma 6 and Node (the widget runs `src/collect.mjs` to read session data).
 
