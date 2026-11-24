@@ -27,17 +27,28 @@ Requires Plasma 6 and Node (the widget runs `src/collect.mjs` to read session da
 ```json
 {
   "models": {
-    "deepseek-v4-flash": { "inputCacheHitPerM": 0.0028, "inputCacheMissPerM": 0.028, "outputPerM": 0.042 },
+    "deepseek-v4-flash": { "inputCacheHitPerM": 0.004, "inputCacheMissPerM": 0.04, "outputPerM": 0.06 },
     "default": { "inputCacheHitPerM": 0.028, "inputCacheMissPerM": 0.28, "outputPerM": 0.42 }
   },
-  "balanceUsd": 6.19,
+  "balanceUsd": 4.52,
   "windowDays": 30
 }
 ```
 
-Off-peak discount and window are configurable there too.
+`balanceUsd` is manual — nothing on disk knows your top-up balance, so copy it from the
+dashboard. Set it to `null` to hide the line. Off-peak discount and window live there too.
 
 ## Limits
 
 - Costs are an estimate from token counts, not your invoice.
-- The flash price rows were inferred from usage totals; replace them with official numbers.
+- The flash rows are **calibrated**, not official: on 2026-11-24 the dashboard reported
+  $5.47 for 1,300.36M tokens (1,293.96M of them cache reads); the collector reproduces
+  $5.49 for the same volume. The hit:miss:output ratio is kept at 1:10:15 and only the
+  hit rate is fitted, so a change in token mix moves the estimate along the official
+  ratio. If DeepSeek reprices, recalibrate the same way.
+- Totals count each `assistant/message` record once. A session log stores the step's
+  usage twice (aggregated `data.usage` plus the raw stream chunk), so a naive text scan
+  doubles every number.
+- Imported session copies (`import-session-…`, `import-import-session-…`) are skipped in
+  favour of the canonical directory, so one session is never counted three times.
+- Off-peak only describes the rate in force *now*; it is not multiplied into the totals.

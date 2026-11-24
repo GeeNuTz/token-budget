@@ -25,14 +25,16 @@ const DEFAULT_PRICING = {
   note: "USD per million tokens per model (platform.deepseek.com/pricing). Edit freely.",
   // Per-model pricing. Key = the model id found in the session log.
   models: {
-    // Flash tier — inferred from the dashboard (962M tokens ≈ $3.80), i.e. a
-    // tenth of the chat rates. Replace with the official numbers when known.
-    "deepseek-v4-flash": { inputCacheHitPerM: 0.0028, inputCacheMissPerM: 0.028, outputPerM: 0.042 },
-    "deepseek-flash": { inputCacheHitPerM: 0.0028, inputCacheMissPerM: 0.028, outputPerM: 0.042 },
+    // Flash tier — calibrated 2026-11-24 against platform.deepseek.com/usage:
+    // 1,300.36M tokens (1,293.96M of them cache reads) billed $5.47. The ratio
+    // hit:miss:output stays 1:10:15, so only the hit rate is fitted.
+    "deepseek-v4-flash": { inputCacheHitPerM: 0.004, inputCacheMissPerM: 0.04, outputPerM: 0.06 },
+    "deepseek-flash": { inputCacheHitPerM: 0.004, inputCacheMissPerM: 0.04, outputPerM: 0.06 },
     default: { inputCacheHitPerM: 0.028, inputCacheMissPerM: 0.28, outputPerM: 0.42 },
   },
-  // Shown as "balance" in the widget; set to what platform.deepseek.com reports.
-  balanceUsd: 6.19,
+  // Shown as "balance" in the widget. Manual: copy it from the dashboard.
+  // null hides the line.
+  balanceUsd: null,
   windowDays: 30,
   // DeepSeek discounts off-peak usage; window below is UTC.
   offPeakDiscount: 0.5,
@@ -97,21 +99,30 @@ function readText(file) {
   }
 }
 
-const USAGE_RE =
-  /"usage":\{"inputTokens":(\d+),"outputTokens":(\d+),"cacheReadTokens":(\d+),"cacheWriteTokens":(\d+),"totalTokens":(\d+)\}/g;
-
+// One `assistant/message` record carries the step's usage twice: once as
+// `data.usage` and once as `data.stream[].chunk.usage` (the raw streamed
+// chunk). Scanning the text for usage tuples counted both, which doubled every
+// total. Parse records and read only the aggregated `data.usage`.
 function scanText(text) {
   const sums = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, lastTotal: null };
-  let m;
-  USAGE_RE.lastIndex = 0;
-  while ((m = USAGE_RE.exec(text))) {
-    sums.input += Number(m[1]);
-    sums.output += Number(m[2]);
-    sums.cacheRead += Number(m[3]);
-    sums.cacheWrite += Number(m[4]);
-    sums.lastTotal = Number(m[5]);
+  for (const line of text.split("\n")) {
+    if (!line || !line.includes('"usage"')) continue;
+    let rec;
+    try {
+      rec = JSON.parse(line);
+    } catch {
+      continue; /* truncated tail line */
+    }
+    const u = rec?.data?.usage;
+    if (!u || u.inputTokens === undefined) continue;
+    sums.input += u.inputTokens || 0;
+    sums.output += u.outputTokens || 0;
+    sums.cacheRead += u.cacheReadTokens || 0;
+    sums.cacheWrite += u.cacheWriteTokens || 0;
+    sums.lastTotal = u.totalTokens ?? sums.lastTotal;
     sums.calls++;
   }
+  let m;
   let window = null;
   const winRe = /"contextWindow":(\d+)/g;
   while ((m = winRe.exec(text))) window = Number(m[1]);
@@ -146,6 +157,36 @@ function notify(title, body) {
 }
 
 // ------------------------------------------------------------------ collect
+const sessionsRoot = path.join(DSH_HOME, "sessions");
+const files = sessions();
+
+// `dsh-chat-import` writes copies of existing sessions next to the originals
+// (`import-session-…`, `import-import-session-…`), so the same session can sit
+// on disk two or three times. Keep one file per session id, preferring the
+// directory that is not an import copy.
+function sessionIdOf(p) {
+  const m = /session-([0-9a-f-]{36})/.exec(p);
+  return m ? m[1] : null;
+}
+const groups = new Map();
+for (const f of files) {
+  const id = sessionIdOf(f.path);
+  const key = id ? "sid:" + id : f.path;
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key).push(f);
+}
+const filesToScan = [];
+for (const list of groups.values()) {
+  const canonical = list.filter(
+    (f) => !path.relative(sessionsRoot, path.dirname(f.path)).startsWith("import-"),
+  );
+  const pool = canonical.length ? canonical : list;
+  filesToScan.push(pool.sort((a, b) => b.mtimeMs - a.mtimeMs)[0]);
+}
+filesToScan.sort((a, b) => a.mtimeMs - b.mtimeMs);
+
+// Bumped when the scan semantics change, so old per-file sums are not reused.
+const CACHE_VERSION = 2;
 const cache = readJson(CACHE, {});
 const pricing = { ...DEFAULT_PRICING, ...readJson(PRICING, {}) };
 pricing.models = { ...DEFAULT_PRICING.models, ...(pricing.models || {}) };
@@ -170,22 +211,30 @@ if (!fs.existsSync(PRICING)) {
   }
 }
 
-const files = sessions();
 const nextCache = {};
 const totals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, sessions: 0 };
 let current = null;
 
-for (const f of files) {
+for (const f of filesToScan) {
   const key = `${f.mtimeMs}:${f.size}`;
-  const hit = cache[f.path]?.key === key ? cache[f.path] : null;
+  const hit = cache[f.path]?.key === key && cache[f.path]?.version === CACHE_VERSION ? cache[f.path] : null;
   let sums;
   if (hit) {
     sums = hit;
   } else {
     try {
-      sums = { key, ...scanText(readText(f.path)) };
+      sums = { version: CACHE_VERSION, key, ...scanText(readText(f.path)) };
     } catch (err) {
-      sums = { key, error: String(err?.message || err), input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0 };
+      sums = {
+        version: CACHE_VERSION,
+        key,
+        error: String(err?.message || err),
+        input: 0,
+        output: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        calls: 0,
+      };
     }
   }
   nextCache[f.path] = sums;
@@ -222,6 +271,10 @@ const cost =
   (totals.input / 1e6) * defaultPrice.inputCacheMissPerM +
   (totals.output / 1e6) * defaultPrice.outputPerM;
 
+// The off-peak window only describes the rate that applies *now*. It must not
+// be multiplied into historical totals: doing that halved every past number
+// for six hours a day, so the same widget read $7.85 at 16:00 UTC and $3.93 at
+// 22:00 UTC. The totals below are full rate; `peak` drives the status line.
 const offPeak = isOffPeak();
 const discount = offPeak ? (pricing.offPeakDiscount ?? 0.5) : 1;
 
@@ -233,8 +286,9 @@ Object.assign(out, {
     totalTokens: totals.input + totals.output + totals.cacheRead,
     costUsd: cost,
     costLabel: money(cost),
-    costNowUsd: cost * discount,
-    costNowLabel: money(cost * discount),
+    // Kept for older widget builds that still ask for costNow*.
+    costNowUsd: cost,
+    costNowLabel: money(cost),
     fullPriceLabel: money(cost),
     inLabel: fmt(totals.input),
     cacheLabel: fmt(totals.cacheRead),
@@ -266,13 +320,13 @@ if (current) {
     remainingLabel: `${fmt(remaining)} left`,
     sessionLine: `${details.hit} hit · ${details.miss} miss · ${details.out} out`,
     sessionCostUsd:
-      (current.cacheRead / 1e6) * priceFor(current.model).inputCacheHitPerM * discount +
-      (current.input / 1e6) * priceFor(current.model).inputCacheMissPerM * discount +
-      (current.output / 1e6) * priceFor(current.model).outputPerM * discount,
+      (current.cacheRead / 1e6) * priceFor(current.model).inputCacheHitPerM +
+      (current.input / 1e6) * priceFor(current.model).inputCacheMissPerM +
+      (current.output / 1e6) * priceFor(current.model).outputPerM,
     sessionCostLabel: money(
-      (current.cacheRead / 1e6) * priceFor(current.model).inputCacheHitPerM * discount +
-      (current.input / 1e6) * priceFor(current.model).inputCacheMissPerM * discount +
-      (current.output / 1e6) * priceFor(current.model).outputPerM * discount,
+      (current.cacheRead / 1e6) * priceFor(current.model).inputCacheHitPerM +
+        (current.input / 1e6) * priceFor(current.model).inputCacheMissPerM +
+        (current.output / 1e6) * priceFor(current.model).outputPerM,
     ),
   });
 
@@ -280,7 +334,7 @@ if (current) {
     const p = step * 10;
     notify(
       `Token budget ${p}%`,
-      `${Math.round(pct)}% used · ${fmt(remaining)} left · ${money(cost * discount)}${offPeak ? " (off-peak)" : " (peak)"}`,
+      `${Math.round(pct)}% used · ${fmt(remaining)} left · ${money(cost)}${offPeak ? " · off-peak now" : " · peak rate now"}`,
     );
     out.warnedAt = Date.now();
     out.warnPct = p;
