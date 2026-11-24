@@ -1,9 +1,9 @@
 # Token Budget — Plasma widget
 
-<img src="docs/screenshots/widget.png" alt="Token Budget widget showing context usage, session cost and all-time cost" width="420">
+<img src="docs/screenshots/widget.png" alt="Token Budget widget showing context usage, session cost, all-time cost, remaining balance and off-peak status" width="420">
 
 Plasma 6 widget showing DeepSeek Harness usage: context window fill, tokens left,
-per-session and all-time cost, and a peak/off-peak indicator.
+per-session and all-time cost, remaining API balance, and a peak/off-peak indicator.
 
 ## Install
 
