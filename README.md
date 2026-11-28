@@ -19,6 +19,7 @@ Right-click the widget -> Configure. The dialog is grouped the same way the widg
 | Display Options | balance, current sesh, peak window, context, tokens, all time, requests, percent of balance |
 | Sizes | one-click Small / Medium / Large presets, plus labels / body / title / big numbers in pixels (6-40); defaults 11 / 14 / 20 / 30 |
 | Theme | follow the Plasma colour scheme instead of the palette |
+| API key | DeepSeek key for the live balance (password field; stored in the widget config). Environment `DEEPSEEK_API_KEY` and `~/.dsh/secrets/deepseek.key` also work |
 | Palette | five presets — Aurora, Sunset, Violet, Ocean, Mono |
 | Status Colours | accent, session and all-time: a clickable colour chip, the hex value, and a field to type one |
 | Update | refresh interval, 5-600 s |

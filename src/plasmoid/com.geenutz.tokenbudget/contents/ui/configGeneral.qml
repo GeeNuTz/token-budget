@@ -30,6 +30,7 @@ Kirigami.ScrollablePage {
     property string cfg_sessionColor: "#52e0a4"
     property string cfg_allTimeColor: "#f2b134"
     property alias cfg_useThemeColor: useThemeColor.checked
+    property alias cfg_apiKey: apiKey.text
 
     function setSizes(small, body, title, big) {
         smallSize.value = small
@@ -195,6 +196,26 @@ Kirigami.ScrollablePage {
             label: "All time"
             value: page.cfg_allTimeColor
             onPicked: page.cfg_allTimeColor = colour
+        }
+
+        QQC2.Label {
+            Kirigami.FormData.isSection: true
+            text: "API key"
+            font.bold: true
+            Layout.alignment: Qt.AlignHCenter
+        }
+        QQC2.TextField {
+            id: apiKey
+            Kirigami.FormData.label: "DeepSeek key:"
+            text: page.cfg_apiKey
+            echoMode: TextInput.Password
+            placeholderText: "sk-… (blank = copied balance)"
+            onTextEdited: page.cfg_apiKey = text
+        }
+        QQC2.Label {
+            text: "Used only for GET /user/balance, which costs nothing. Stored in this widget's config, never sent anywhere else. Env DEEPSEEK_API_KEY and ~/.dsh/secrets/deepseek.key also work."
+            wrapMode: Text.Wrap
+            opacity: 0.65
         }
 
         QQC2.Label {

@@ -173,13 +173,34 @@ function notify(title, body) {
 const BALANCE_CACHE = path.join(ROOT, "state", "balance-cache.json");
 const BALANCE_TTL_MS = 5 * 60 * 1000;
 
-function apiKey() {
-  if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY.trim();
+/**
+ * Key lookup, in order: environment, the secrets file, then the widget's own
+ * settings (a password field, kept in the user-only KConfig). Nothing is ever
+ * printed or written back.
+ */
+function keyFromPlasmaConfig() {
+  const file = path.join(process.env.HOME || "", ".config", "plasma-org.kde.plasma.desktop-appletsrc");
   try {
-    return fs.readFileSync(path.join(DSH_HOME, "secrets", "deepseek.key"), "utf8").trim();
+    const text = fs.readFileSync(file, "utf8");
+    // The applet writes `apiKey=...` into its own Configuration group; take the
+    // last one, which is the group the panel actually saves to.
+    const hits = [...text.matchAll(/^apiKey=(.+)$/gm)].map((m) => m[1].trim());
+    const key = hits.reverse().find((v) => v.length > 10);
+    return key || null;
   } catch {
     return null;
   }
+}
+
+function apiKey() {
+  if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY.trim();
+  try {
+    const fromFile = fs.readFileSync(path.join(DSH_HOME, "secrets", "deepseek.key"), "utf8").trim();
+    if (fromFile) return fromFile;
+  } catch {
+    /* fall through to the widget setting */
+  }
+  return keyFromPlasmaConfig();
 }
 
 function liveBalance() {

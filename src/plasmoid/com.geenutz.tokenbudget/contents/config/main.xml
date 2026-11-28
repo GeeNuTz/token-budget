@@ -29,6 +29,11 @@
     <entry name="sessionColor" type="Color"><default>#52e0a4</default></entry>
     <entry name="allTimeColor" type="Color"><default>#f2b134</default></entry>
 
+    <!-- DeepSeek API key for the live balance. Stored in the widget config
+         (user-only KConfig); the collector also accepts DEEPSEEK_API_KEY and
+         ~/.dsh/secrets/deepseek.key. Leave empty to keep the copied balance. -->
+    <entry name="apiKey" type="String"><default></default></entry>
+
     <!-- how often the collector runs -->
     <entry name="refreshSeconds" type="Int"><default>30</default></entry>
   </group>
