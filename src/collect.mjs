@@ -156,6 +156,52 @@ function notify(title, body) {
   }
 }
 
+
+// ------------------------------------------------------------------ balance
+// The platform's account endpoint: it reports balances and costs nothing to call
+// (it is not the completions API). The key is read from the environment, else from
+// ~/.dsh/secrets/deepseek.key. It is never logged and never written anywhere.
+const BALANCE_CACHE = path.join(ROOT, "state", "balance-cache.json");
+const BALANCE_TTL_MS = 5 * 60 * 1000;
+
+function apiKey() {
+  if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY.trim();
+  try {
+    return fs.readFileSync(path.join(DSH_HOME, "secrets", "deepseek.key"), "utf8").trim();
+  } catch {
+    return null;
+  }
+}
+
+function liveBalance() {
+  const key = apiKey();
+  if (!key) return null;
+
+  const cached = readJson(BALANCE_CACHE, null);
+  if (cached && Date.now() - cached.at < BALANCE_TTL_MS) return cached;
+
+  try {
+    const raw = execFileSync("curl", ["-s", "-m", "12", "-H", `Authorization: Bearer ${key}`,
+      "https://api.deepseek.com/user/balance"], { encoding: "utf8", timeout: 15000 });
+    const d = JSON.parse(raw);
+    const infos = Array.isArray(d.balance_infos) ? d.balance_infos : [];
+    const pick = infos.find((b) => b.currency === "USD") || infos[0];
+    if (!pick) return null;
+    const out = {
+      at: Date.now(),
+      available: d.is_available === true,
+      currency: pick.currency,
+      total: Number(pick.total_balance),
+      granted: Number(pick.granted_balance ?? 0),
+      toppedUp: Number(pick.topped_up_balance ?? 0),
+    };
+    try { fs.mkdirSync(path.dirname(BALANCE_CACHE), { recursive: true }); fs.writeFileSync(BALANCE_CACHE, JSON.stringify(out)); } catch { /* non-fatal */ }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 // ------------------------------------------------------------------ collect
 const sessionsRoot = path.join(DSH_HOME, "sessions");
 const files = sessions();
@@ -283,6 +329,17 @@ const discount = offPeak ? (pricing.offPeakDiscount ?? 0.5) : 1;
 // pricing.json so nobody has to guess why the two differ.
 const calibration = Number(pricing.calibration ?? 1);
 const cost2 = cost * calibration;
+
+const live = liveBalance();
+if (live && Number.isFinite(live.total)) {
+  out.balanceUsd = live.total;
+  out.balanceCurrency = live.currency;
+  out.balanceLive = true;
+  out.balanceAvailable = live.available;
+  out.balanceToppedUp = live.toppedUp;
+} else {
+  out.balanceLive = false;
+}
 
 Object.assign(out, {
   ok: !!current,

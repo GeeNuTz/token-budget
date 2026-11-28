@@ -216,7 +216,8 @@ PlasmoidItem {
             font.pixelSize: root.bodySize
             opacity: 0.85
             text: root.info.balanceUsd != null
-                  ? "balance: $" + Number(root.info.balanceUsd).toFixed(2) + "  ·  all-time est."
+                  ? "balance: $" + Number(root.info.balanceUsd).toFixed(2)
+                    + (root.info.balanceLive ? "  ·  live" : "  ·  copied")
                   : ""
         }
 
