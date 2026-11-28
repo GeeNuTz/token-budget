@@ -7,20 +7,36 @@ per-session and all-time cost, remaining API balance, and a peak/off-peak indica
 
 ## Settings
 
-Right-click the widget -> Configure, and pick what the popup shows:
+Right-click the widget -> Configure.
 
-| option | effect |
+| group | options |
 |---|---|
-| Context bar and percentage | the progress bar and "N% of context used" |
-| Tokens left / context size | "333.9k tokens left · 697k / 1.05M" |
-| This session | session cost, then cache-hit / cache-miss tokens |
-| All time | total cost and total tokens |
-| All-time API requests | the request count from the same session records |
-| Balance | topped-up balance (copied from the dashboard; no API key is stored) |
-| Peak / off-peak price status | the UTC discount window |
+| Show | balance (top), context bar, tokens left, this session, all time, API requests, peak window, percent of balance used |
+| Text sizes | labels / body / title / big numbers, in pixels (defaults 9 / 12 / 17 / 20) |
+| Colours | five palettes (aurora, sunset, violet, ocean, mono) or a hex value for accent, session and all-time |
+| Refresh | 5-600 s, default 30 |
 
-Text sizes: **title**, **value** and **label**, each in pixels, plus the refresh interval in
-seconds (5–600). Defaults are 15 / 12 / 9 and 30 s.
+## Layout
+
+The popup reads top to bottom as one hierarchy:
+
+```
+DeepSeek usage                                   live
+$17.42                        <- balance, largest number
+balance · USD
+[========-------------------------]  24% context used   333.9k left
+697.0M / 1.05M tokens
+THIS SESSION
+$1.99  11.4% of balance
+466.8M hit · 2.03M miss
+ALL TIME
+$7.54  30.2% of spend
+1.77B tokens · 4464 requests
+[ off-peak  50% cheaper right now ]
+```
+
+Percent of balance: session spend against the balance left; all-time spend against everything that
+has passed through (spent + left).
 
 ## Install
 

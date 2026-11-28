@@ -5,18 +5,27 @@
                           http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- which lines the popup shows -->
+    <!-- what the popup shows -->
+    <entry name="showBalance" type="Bool"><default>true</default></entry>
     <entry name="showContext" type="Bool"><default>true</default></entry>
     <entry name="showTokens" type="Bool"><default>true</default></entry>
     <entry name="showSession" type="Bool"><default>true</default></entry>
     <entry name="showAllTime" type="Bool"><default>true</default></entry>
     <entry name="showRequests" type="Bool"><default>true</default></entry>
-    <entry name="showBalance" type="Bool"><default>true</default></entry>
     <entry name="showPeak" type="Bool"><default>true</default></entry>
-    <!-- text sizes, in pixels -->
-    <entry name="titleSize" type="Int"><default>15</default></entry>
-    <entry name="bodySize" type="Int"><default>12</default></entry>
+    <entry name="showPercent" type="Bool"><default>true</default></entry>
+
+    <!-- text sizes in pixels, small → large -->
     <entry name="smallSize" type="Int"><default>9</default></entry>
+    <entry name="bodySize" type="Int"><default>12</default></entry>
+    <entry name="titleSize" type="Int"><default>17</default></entry>
+    <entry name="bigSize" type="Int"><default>20</default></entry>
+
+    <!-- colours -->
+    <entry name="accentColor" type="Color"><default>#7aa2ff</default></entry>
+    <entry name="sessionColor" type="Color"><default>#52e0a4</default></entry>
+    <entry name="allTimeColor" type="Color"><default>#f2b134</default></entry>
+
     <!-- how often the collector runs -->
     <entry name="refreshSeconds" type="Int"><default>30</default></entry>
   </group>

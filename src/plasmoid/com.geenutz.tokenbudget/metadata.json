@@ -6,12 +6,12 @@
       }
     ],
     "Category": "System Information",
-    "Description": "Live DeepSeek Harness context-window usage with 10% warnings",
+    "Description": "DeepSeek Harness usage, balance and spend share, with a colour palette and text-size settings",
     "Icon": "utilities-system-monitor",
     "Id": "com.geenutz.tokenbudget",
     "License": "MIT",
     "Name": "Token Budget",
-    "Version": "1.1.1"
+    "Version": "1.2.0"
   },
   "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API": "declarativeappletscript",
