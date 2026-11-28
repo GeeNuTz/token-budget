@@ -182,7 +182,77 @@ PlasmoidItem {
             Layout.fillWidth: true
         }
 
-        // 2. context bar
+        // 2. this session
+        PlasmaComponents3.Label {
+            visible: root.showSession && root.info.ok
+            text: "THIS SESSION"
+            font.pixelSize: Math.max(7, root.smallSize - 1)
+            font.letterSpacing: 1
+            opacity: 0.5
+        }
+        RowLayout {
+            visible: root.showSession && root.info.ok
+            Layout.fillWidth: true
+            PlasmaComponents3.Label {
+                text: root.dollars(root.sessionCost)
+                font.pixelSize: root.bigSize
+                font.bold: true
+                color: root.sessionColor
+            }
+            PlasmaComponents3.Label {
+                visible: root.showPercent && root.showBalance
+                text: root.pct1(root.sessionOfBalance) + " of balance"
+                font.pixelSize: root.smallSize
+                color: root.sessionColor
+                opacity: 0.9
+            }
+            Item { Layout.fillWidth: true }
+        }
+        PlasmaComponents3.Label {
+            visible: root.showSession && root.info.ok
+            text: root.info.sessionLine || ""
+            font.pixelSize: root.smallSize
+            opacity: 0.8
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
+
+        // 3. price window
+        Rectangle {
+            visible: root.showPeak && root.info.ok
+            Layout.fillWidth: true
+            Layout.preferredHeight: peakRow.implicitHeight + 8
+            radius: 4
+            color: root.info.peak && root.info.peak.offPeak
+                   ? Qt.rgba(0.32, 0.88, 0.64, 0.18)
+                   : Qt.rgba(1.0, 0.36, 0.48, 0.20)
+            RowLayout {
+                id: peakRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 4
+                PlasmaComponents3.Label {
+                    text: root.info.peak && root.info.peak.offPeak ? "off-peak" : "peak"
+                    font.pixelSize: root.smallSize
+                    font.bold: true
+                    color: root.info.peak && root.info.peak.offPeak ? "#52e0a4" : "#ff5c7a"
+                }
+                PlasmaComponents3.Label {
+                    text: root.info.peak
+                          ? (root.info.peak.offPeak
+                              ? Math.round((1 - root.info.peak.discount) * 100) + "% cheaper right now"
+                              : "full price until " + root.info.peak.startUtc + " UTC")
+                          : ""
+                    font.pixelSize: root.smallSize
+                    opacity: 0.85
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
+        // 4. context bar
         Rectangle {
             visible: root.showContext
             Layout.fillWidth: true
@@ -226,42 +296,7 @@ PlasmoidItem {
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(1, 1, 1, 0.10) }
 
-        // 3. this session
-        PlasmaComponents3.Label {
-            visible: root.showSession && root.info.ok
-            text: "THIS SESSION"
-            font.pixelSize: Math.max(7, root.smallSize - 1)
-            font.letterSpacing: 1
-            opacity: 0.5
-        }
-        RowLayout {
-            visible: root.showSession && root.info.ok
-            Layout.fillWidth: true
-            PlasmaComponents3.Label {
-                text: root.dollars(root.sessionCost)
-                font.pixelSize: root.bigSize
-                font.bold: true
-                color: root.sessionColor
-            }
-            PlasmaComponents3.Label {
-                visible: root.showPercent && root.showBalance
-                text: root.pct1(root.sessionOfBalance) + " of balance"
-                font.pixelSize: root.smallSize
-                color: root.sessionColor
-                opacity: 0.9
-            }
-            Item { Layout.fillWidth: true }
-        }
-        PlasmaComponents3.Label {
-            visible: root.showSession && root.info.ok
-            text: root.info.sessionLine || ""
-            font.pixelSize: root.smallSize
-            opacity: 0.8
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-        }
-
-        // 4. all time
+        // 5. all time
         PlasmaComponents3.Label {
             visible: root.showAllTime && root.info.ok
             text: "ALL TIME"
@@ -297,41 +332,6 @@ PlasmoidItem {
             opacity: 0.8
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-        }
-
-        // 5. price window
-        Rectangle {
-            visible: root.showPeak && root.info.ok
-            Layout.fillWidth: true
-            Layout.preferredHeight: peakRow.implicitHeight + 8
-            radius: 4
-            color: root.info.peak && root.info.peak.offPeak
-                   ? Qt.rgba(0.32, 0.88, 0.64, 0.18)
-                   : Qt.rgba(0.95, 0.69, 0.20, 0.16)
-            RowLayout {
-                id: peakRow
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 4
-                PlasmaComponents3.Label {
-                    text: root.info.peak && root.info.peak.offPeak ? "off-peak" : "peak"
-                    font.pixelSize: root.smallSize
-                    font.bold: true
-                    color: root.info.peak && root.info.peak.offPeak ? root.sessionColor : root.allTimeColor
-                }
-                PlasmaComponents3.Label {
-                    text: root.info.peak
-                          ? (root.info.peak.offPeak
-                              ? Math.round((1 - root.info.peak.discount) * 100) + "% cheaper right now"
-                              : "full price until " + root.info.peak.startUtc + " UTC")
-                          : ""
-                    font.pixelSize: root.smallSize
-                    opacity: 0.85
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                }
-            }
         }
 
         Item { Layout.fillHeight: true }

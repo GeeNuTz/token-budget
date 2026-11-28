@@ -24,15 +24,15 @@ The popup reads top to bottom as one hierarchy:
 DeepSeek usage                                   live
 $17.42                        <- balance, largest number
 balance · USD
-[========-------------------------]  24% context used   333.9k left
-697.0M / 1.05M tokens
 THIS SESSION
 $1.99  11.4% of balance
 466.8M hit · 2.03M miss
+[ peak  full price until 16:30 UTC ]   <- red badge; green off-peak
+[========-------------------------]  24% context used   333.9k left
+697.0M / 1.05M tokens
 ALL TIME
 $7.54  30.2% of spend
 1.77B tokens · 4464 requests
-[ off-peak  50% cheaper right now ]
 ```
 
 Percent of balance: session spend against the balance left; all-time spend against everything that
