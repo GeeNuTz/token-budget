@@ -5,6 +5,11 @@
 Plasma 6 widget showing DeepSeek Harness usage: context window fill, tokens left,
 per-session and all-time cost, remaining API balance, and a peak/off-peak indicator.
 
+## Panel vs popup
+
+In the panel the widget is one thin row: balance, context percentage, mini bar. Click it for the full
+popup described below.
+
 ## Settings
 
 Right-click the widget -> Configure.

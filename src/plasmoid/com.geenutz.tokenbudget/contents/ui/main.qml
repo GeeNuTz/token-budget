@@ -80,63 +80,43 @@ PlasmoidItem {
     }
 
     // ---- compact (panel) ------------------------------------------------
+    // One thin row: the panel is ~30 px tall, so anything taller gets clipped.
     compactRepresentation: Item {
-        implicitWidth: 176
-        implicitHeight: 64
-        Layout.minimumWidth: 130
+        implicitWidth: 132
+        implicitHeight: 26
+        Layout.minimumWidth: 100
+        Layout.preferredHeight: 26
 
-        ColumnLayout {
+        RowLayout {
             anchors.fill: parent
-            anchors.margins: 4
-            spacing: 1
+            anchors.leftMargin: 2
+            anchors.rightMargin: 2
+            spacing: 5
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 4
-                PlasmaComponents3.Label {
-                    text: "DEEPSEEK"
-                    font.pixelSize: Math.max(6, root.smallSize - 1)
-                    font.letterSpacing: 1.2
-                    opacity: 0.65
-                }
-                Item { Layout.fillWidth: true }
-                PlasmaComponents3.Label {
-                    text: root.info.ok && root.showBalance ? root.dollars(root.balance) : ""
-                    visible: root.showBalance
-                    font.pixelSize: Math.max(8, root.smallSize + 1)
-                    font.bold: true
-                    color: root.accent
-                }
-                PlasmaComponents3.Label {
-                    text: root.info.ok ? root.pct1(root.pct) : "—"
-                    font.pixelSize: Math.max(8, root.smallSize + 2)
-                    font.bold: true
-                    color: root.barColor
-                }
+            PlasmaComponents3.Label {
+                text: root.info.ok ? root.dollars(root.balance) : "—"
+                visible: root.showBalance
+                font.pixelSize: Math.max(9, root.smallSize + 1)
+                font.bold: true
+                color: root.accent
             }
-
+            PlasmaComponents3.Label {
+                text: root.info.ok ? Math.round(root.pct) + "%" : ""
+                font.pixelSize: Math.max(8, root.smallSize)
+                color: root.barColor
+            }
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 6
-                radius: 3
-                color: Qt.rgba(1, 1, 1, 0.12)
+                Layout.preferredHeight: 5
+                radius: 2
+                color: Qt.rgba(1, 1, 1, 0.15)
                 Rectangle {
                     width: parent.width * Math.min(1, root.pct / 100)
                     height: parent.height
-                    radius: 3
+                    radius: 2
                     color: root.barColor
                     Behavior on width { NumberAnimation { duration: 400 } }
                 }
-            }
-
-            PlasmaComponents3.Label {
-                text: root.info.ok
-                      ? root.shortNum(root.info.remaining) + " left · " + root.dollars(root.sessionCost)
-                      : "no session"
-                font.pixelSize: Math.max(7, root.smallSize)
-                opacity: 0.7
-                Layout.fillWidth: true
-                elide: Text.ElideRight
             }
         }
     }
