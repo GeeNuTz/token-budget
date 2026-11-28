@@ -269,8 +269,8 @@ PlasmoidItem {
             peak: root.isPeak
             detail: root.info.peak
                     ? (root.isPeak
-                        ? "full price until " + root.info.peak.startUtc + " UTC"
-                        : "cheaper right now, " + Math.round((1 - root.info.peak.discount) * 100) + "% off")
+                        ? "full price until " + root.info.peak.startLocal
+                        : Math.round((1 - root.info.peak.discount) * 100) + "% off until " + root.info.peak.endLocal)
                     : ""
         }
 

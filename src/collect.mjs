@@ -42,6 +42,15 @@ const DEFAULT_PRICING = {
   offPeakEndUtc: "00:30",
 };
 
+/** "17:30" — a UTC window edge rendered in the user's own time zone. */
+function localTime(utcHHMM, now = new Date()) {
+  const [h, m] = String(utcHHMM).split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return String(utcHHMM);
+  const d = new Date(now);
+  d.setUTCHours(h, m, 0, 0);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
 /** True while DeepSeek's off-peak discount is active (UTC window). */
 function isOffPeak(now = new Date()) {
   const mins = now.getUTCHours() * 60 + now.getUTCMinutes();
@@ -343,7 +352,17 @@ if (live && Number.isFinite(live.total)) {
 
 Object.assign(out, {
   ok: !!current,
-  peak: { offPeak, discount, startUtc: DEFAULT_PRICING.offPeakStartUtc, endUtc: DEFAULT_PRICING.offPeakEndUtc },
+  peak: {
+    offPeak,
+    discount,
+    startUtc: DEFAULT_PRICING.offPeakStartUtc,
+    endUtc: DEFAULT_PRICING.offPeakEndUtc,
+    // Same edges in local time: 16:30 UTC is 17:30 in Vienna, and showing UTC
+    // makes the reader do the arithmetic every time.
+    startLocal: localTime(DEFAULT_PRICING.offPeakStartUtc),
+    endLocal: localTime(DEFAULT_PRICING.offPeakEndUtc),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  },
   totals: {
     ...totals,
     totalTokens: totals.input + totals.output + totals.cacheRead,
