@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- which lines the popup shows -->
+    <entry name="showContext" type="Bool"><default>true</default></entry>
+    <entry name="showTokens" type="Bool"><default>true</default></entry>
+    <entry name="showSession" type="Bool"><default>true</default></entry>
+    <entry name="showAllTime" type="Bool"><default>true</default></entry>
+    <entry name="showRequests" type="Bool"><default>true</default></entry>
+    <entry name="showBalance" type="Bool"><default>true</default></entry>
+    <entry name="showPeak" type="Bool"><default>true</default></entry>
+    <!-- text sizes, in pixels -->
+    <entry name="titleSize" type="Int"><default>15</default></entry>
+    <entry name="bodySize" type="Int"><default>12</default></entry>
+    <entry name="smallSize" type="Int"><default>9</default></entry>
+    <!-- how often the collector runs -->
+    <entry name="refreshSeconds" type="Int"><default>30</default></entry>
+  </group>
+</kcfg>

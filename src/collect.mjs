@@ -278,18 +278,25 @@ const cost =
 const offPeak = isOffPeak();
 const discount = offPeak ? (pricing.offPeakDiscount ?? 0.5) : 1;
 
+// Platform-vs-model calibration: platform.deepseek.com/usage bills a little more
+// than our per-token model (cache writes, rounding). The factor is explicit in
+// pricing.json so nobody has to guess why the two differ.
+const calibration = Number(pricing.calibration ?? 1);
+const cost2 = cost * calibration;
+
 Object.assign(out, {
   ok: !!current,
   peak: { offPeak, discount, startUtc: DEFAULT_PRICING.offPeakStartUtc, endUtc: DEFAULT_PRICING.offPeakEndUtc },
   totals: {
     ...totals,
     totalTokens: totals.input + totals.output + totals.cacheRead,
-    costUsd: cost,
-    costLabel: money(cost),
+    requests: totals.calls,
+    costUsd: cost2,
+    costLabel: money(cost2),
     // Kept for older widget builds that still ask for costNow*.
-    costNowUsd: cost,
-    costNowLabel: money(cost),
-    fullPriceLabel: money(cost),
+    costNowUsd: cost2,
+    costNowLabel: money(cost2),
+    fullPriceLabel: money(cost2),
     inLabel: fmt(totals.input),
     cacheLabel: fmt(totals.cacheRead),
     outLabel: fmt(totals.output),
@@ -318,7 +325,8 @@ if (current) {
     label: `${Math.round(pct)}% used`,
     contextLabel: `${fmt(used)} / ${fmt(window)}`,
     remainingLabel: `${fmt(remaining)} left`,
-    sessionLine: `${details.hit} hit · ${details.miss} miss · ${details.out} out`,
+    sessionCalls: current.calls || 0,
+    sessionLine: `${details.hit} hit · ${details.miss} miss`,
     sessionCostUsd:
       (current.cacheRead / 1e6) * priceFor(current.model).inputCacheHitPerM +
       (current.input / 1e6) * priceFor(current.model).inputCacheMissPerM +

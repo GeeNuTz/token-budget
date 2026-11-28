@@ -1,16 +1,22 @@
 {
   "KPlugin": {
-    "Authors": [{ "Name": "GeeNuTz" }],
+    "Authors": [
+      {
+        "Name": "GeeNuTz"
+      }
+    ],
     "Category": "System Information",
     "Description": "Live DeepSeek Harness context-window usage with 10% warnings",
     "Icon": "utilities-system-monitor",
     "Id": "com.geenutz.tokenbudget",
     "License": "MIT",
     "Name": "Token Budget",
-    "Version": "1.0.1"
+    "Version": "1.1.0"
   },
   "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API": "declarativeappletscript",
   "X-Plasma-MainScript": "ui/main.qml",
-  "X-Plasma-API-Minimum-Version": "6.0"
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-ConfigModel": "contents/config/main.xml",
+  "X-Plasma-ConfigDialog": "ui/configGeneral.qml"
 }

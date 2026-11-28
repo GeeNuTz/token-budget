@@ -5,6 +5,23 @@
 Plasma 6 widget showing DeepSeek Harness usage: context window fill, tokens left,
 per-session and all-time cost, remaining API balance, and a peak/off-peak indicator.
 
+## Settings
+
+Right-click the widget -> Configure, and pick what the popup shows:
+
+| option | effect |
+|---|---|
+| Context bar and percentage | the progress bar and "N% of context used" |
+| Tokens left / context size | "333.9k tokens left · 697k / 1.05M" |
+| This session | session cost, then cache-hit / cache-miss tokens |
+| All time | total cost and total tokens |
+| All-time API requests | the request count from the same session records |
+| Balance | topped-up balance (copied from the dashboard; no API key is stored) |
+| Peak / off-peak price status | the UTC discount window |
+
+Text sizes: **title**, **value** and **label**, each in pixels, plus the refresh interval in
+seconds (5–600). Defaults are 15 / 12 / 9 and 30 s.
+
 ## Install
 
 From a checkout:
