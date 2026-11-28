@@ -16,10 +16,13 @@
     <entry name="showPercent" type="Bool"><default>true</default></entry>
 
     <!-- text sizes in pixels, small → large -->
-    <entry name="smallSize" type="Int"><default>9</default></entry>
-    <entry name="bodySize" type="Int"><default>12</default></entry>
-    <entry name="titleSize" type="Int"><default>17</default></entry>
-    <entry name="bigSize" type="Int"><default>20</default></entry>
+    <entry name="smallSize" type="Int"><default>11</default></entry>
+    <entry name="bodySize" type="Int"><default>14</default></entry>
+    <entry name="titleSize" type="Int"><default>20</default></entry>
+    <entry name="bigSize" type="Int"><default>30</default></entry>
+
+    <!-- follow the Plasma colour scheme instead of the palette below -->
+    <entry name="useThemeColor" type="Bool"><default>false</default></entry>
 
     <!-- colours -->
     <entry name="accentColor" type="Color"><default>#7aa2ff</default></entry>

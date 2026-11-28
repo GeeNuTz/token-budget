@@ -29,6 +29,14 @@ Kirigami.ScrollablePage {
     property string cfg_accentColor: "#7aa2ff"
     property string cfg_sessionColor: "#52e0a4"
     property string cfg_allTimeColor: "#f2b134"
+    property alias cfg_useThemeColor: useThemeColor.checked
+
+    function setSizes(small, body, title, big) {
+        smallSize.value = small
+        bodySize.value = body
+        titleSize.value = title
+        bigSize.value = big
+    }
 
     // ---- refresh ---------------------------------------------------------
     property alias cfg_refreshSeconds: refreshSeconds.value
@@ -103,7 +111,19 @@ Kirigami.ScrollablePage {
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Text Sizes"
+            text: "Sizes"
+            font.bold: true
+            Layout.alignment: Qt.AlignHCenter
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Presets:"
+            QQC2.Button { text: "Small"; onClicked: page.setSizes(9, 12, 17, 24) }
+            QQC2.Button { text: "Medium"; onClicked: page.setSizes(11, 14, 20, 30) }
+            QQC2.Button { text: "Large"; onClicked: page.setSizes(13, 16, 24, 36) }
+        }
+        QQC2.Label {
+            Kirigami.FormData.isSection: true
+            text: "Text Sizes (pixels)"
             font.bold: true
             Layout.alignment: Qt.AlignHCenter
         }
@@ -111,6 +131,17 @@ Kirigami.ScrollablePage {
         QQC2.SpinBox { id: bodySize; Kirigami.FormData.label: "Body:"; from: 8; to: 24 }
         QQC2.SpinBox { id: titleSize; Kirigami.FormData.label: "Title:"; from: 10; to: 30 }
         QQC2.SpinBox { id: bigSize; Kirigami.FormData.label: "Big numbers:"; from: 12; to: 40 }
+
+        QQC2.Label {
+            Kirigami.FormData.isSection: true
+            text: "Theme"
+            font.bold: true
+            Layout.alignment: Qt.AlignHCenter
+        }
+        QQC2.CheckBox {
+            id: useThemeColor
+            text: "Follow the Plasma colour scheme (accent, green, amber from the theme)"
+        }
 
         QQC2.Label {
             Kirigami.FormData.isSection: true

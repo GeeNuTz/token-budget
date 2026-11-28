@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.plasma5support as P5Support
+import org.kde.kirigami as Kirigami
 
 // DSH Usage — DeepSeek Harness usage, balance and spend share.
 //
@@ -17,10 +18,10 @@ PlasmoidItem {
 
     // ---- settings --------------------------------------------------------
     readonly property var cfg: plasmoid.configuration
-    readonly property int smallSize: cfg.smallSize ?? 9
-    readonly property int bodySize: cfg.bodySize ?? 12
-    readonly property int titleSize: cfg.titleSize ?? 17
-    readonly property int bigSize: cfg.bigSize ?? 26
+    readonly property int smallSize: cfg.smallSize ?? 11
+    readonly property int bodySize: cfg.bodySize ?? 14
+    readonly property int titleSize: cfg.titleSize ?? 20
+    readonly property int bigSize: cfg.bigSize ?? 30
 
     readonly property bool showBalance: cfg.showBalance ?? true
     readonly property bool showContext: cfg.showContext ?? true
@@ -31,9 +32,11 @@ PlasmoidItem {
     readonly property bool showPeak: cfg.showPeak ?? true
     readonly property bool showPercent: cfg.showPercent ?? true
 
-    readonly property color accent: cfg.accentColor ?? "#7aa2ff"
-    readonly property color sessionColor: cfg.sessionColor ?? "#52e0a4"
-    readonly property color allTimeColor: cfg.allTimeColor ?? "#f2b134"
+    readonly property bool useTheme: cfg.useThemeColor ?? false
+    readonly property color accent: useTheme ? Kirigami.Theme.highlightColor : (cfg.accentColor ?? "#7aa2ff")
+    readonly property color sessionColor: useTheme ? Kirigami.Theme.positiveTextColor : (cfg.sessionColor ?? "#52e0a4")
+    readonly property color allTimeColor: useTheme ? Kirigami.Theme.neutralTextColor : (cfg.allTimeColor ?? "#f2b134")
+    readonly property color primaryText: useTheme ? Kirigami.Theme.textColor : "white"
     readonly property color peakColor: "#ff5c7a"
     readonly property color offPeakColor: "#52e0a4"
 
@@ -75,7 +78,7 @@ PlasmoidItem {
     // Small building blocks, so the popup below reads as a list of facts
     // rather than a wall of duplicated label properties.
     component SectionTitle: PlasmaComponents3.Label {
-        property int pixel: 8
+        property int pixel: 11
         font.pixelSize: Math.max(7, pixel - 1)
         font.letterSpacing: 1
         opacity: 0.5
@@ -84,7 +87,7 @@ PlasmoidItem {
     component BigMoney: PlasmaComponents3.Label {
         property string amount
         property color tone
-        property int pixel: 20
+        property int pixel: 30
         text: amount
         color: tone
         font.pixelSize: pixel
@@ -94,7 +97,7 @@ PlasmoidItem {
     component Meta: PlasmaComponents3.Label {
         property string copy
         property color tone: Qt.rgba(1, 1, 1, 0.8)
-        property int pixel: 9
+        property int pixel: 11
         text: copy
         color: tone
         font.pixelSize: pixel
@@ -130,7 +133,7 @@ PlasmoidItem {
     component PeakBadge: Rectangle {
         property bool peak
         property string detail
-        property int pixel: 9
+        property int pixel: 11
         Layout.fillWidth: true
         Layout.preferredHeight: peakRow.implicitHeight + 10
         radius: 5
@@ -173,8 +176,8 @@ PlasmoidItem {
 
     // ---- panel: one thin row --------------------------------------------
     compactRepresentation: Item {
-        implicitWidth: 132
-        implicitHeight: 26
+        implicitWidth: 168
+        implicitHeight: 30
         Layout.minimumWidth: 100
 
         RowLayout {
@@ -185,7 +188,7 @@ PlasmoidItem {
             PlasmaComponents3.Label {
                 text: root.okay ? root.money(root.balance) : "—"
                 visible: root.showBalance
-                font.pixelSize: Math.max(9, root.smallSize + 1)
+                font.pixelSize: Math.max(11, root.smallSize + 2)
                 font.bold: true
                 color: root.accent
             }
@@ -203,9 +206,9 @@ PlasmoidItem {
 
     // ---- popup -----------------------------------------------------------
     fullRepresentation: ColumnLayout {
-        Layout.preferredWidth: 340
+        Layout.preferredWidth: 360
         Layout.preferredHeight: implicitHeight
-        spacing: 6
+        spacing: 8
 
         RowLayout {
             Layout.fillWidth: true
