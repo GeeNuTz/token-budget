@@ -12,6 +12,23 @@ popup described below.
 
 ## Settings
 
+Right-click the widget -> Configure. The dialog is grouped the same way the widget reads:
+
+| section | contents |
+|---|---|
+| Display Options | balance, current sesh, peak window, context, tokens, all time, requests, percent of balance |
+| Text Sizes | labels / body / title / big numbers, in pixels (6-40) |
+| Palette | five presets — Aurora, Sunset, Violet, Ocean, Mono |
+| Status Colours | accent, session and all-time: a clickable colour chip, the hex value, and a field to type one |
+| Update | refresh interval, 5-600 s |
+
+## Panel vs popup
+
+In the panel the widget is one thin row: balance, context percentage, mini bar. Click it for the full
+popup described below.
+
+## Settings
+
 Right-click the widget -> Configure.
 
 | group | options |

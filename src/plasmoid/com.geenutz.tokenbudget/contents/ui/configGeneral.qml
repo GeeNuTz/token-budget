@@ -1,12 +1,15 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
 
+// Settings window for DSH Usage. Same shape as the widget it configures:
+// what to show, how big the text is, what colour each number uses.
 Kirigami.ScrollablePage {
     id: page
 
-    // ---- what to show ---------------------------------------------------
+    // ---- display ---------------------------------------------------------
     property alias cfg_showBalance: showBalance.checked
     property alias cfg_showContext: showContext.checked
     property alias cfg_showTokens: showTokens.checked
@@ -16,28 +19,67 @@ Kirigami.ScrollablePage {
     property alias cfg_showPeak: showPeak.checked
     property alias cfg_showPercent: showPercent.checked
 
-    // ---- sizes ----------------------------------------------------------
+    // ---- sizes -----------------------------------------------------------
     property alias cfg_smallSize: smallSize.value
     property alias cfg_bodySize: bodySize.value
     property alias cfg_titleSize: titleSize.value
     property alias cfg_bigSize: bigSize.value
 
-    // ---- colours (hex strings, edited with the swatches below) -----------
+    // ---- colours ---------------------------------------------------------
     property string cfg_accentColor: "#7aa2ff"
     property string cfg_sessionColor: "#52e0a4"
     property string cfg_allTimeColor: "#f2b134"
 
+    // ---- refresh ---------------------------------------------------------
     property alias cfg_refreshSeconds: refreshSeconds.value
 
-    function presetColors(index) {
-        const palettes = [
-            { accent: "#7aa2ff", session: "#52e0a4", allTime: "#f2b134" }, // aurora
-            { accent: "#ff8fab", session: "#8ce99a", allTime: "#ffd43b" }, // sunset
-            { accent: "#9d7bff", session: "#4dd4ac", allTime: "#ffb86b" }, // violet
-            { accent: "#4dd0e1", session: "#a5d6a7", allTime: "#ffcc80" }, // ocean
-            { accent: "#e0e0e0", session: "#bdbdbd", allTime: "#9e9e9e" }  // mono
-        ]
-        return palettes[index] || palettes[0]
+    readonly property var palettes: [
+        { name: "Aurora", accent: "#7aa2ff", session: "#52e0a4", allTime: "#f2b134" },
+        { name: "Sunset", accent: "#ff8fab", session: "#8ce99a", allTime: "#ffd43b" },
+        { name: "Violet", accent: "#9d7bff", session: "#4dd4ac", allTime: "#ffb86b" },
+        { name: "Ocean",  accent: "#4dd0e1", session: "#a5d6a7", allTime: "#ffcc80" },
+        { name: "Mono",   accent: "#e0e0e0", session: "#bdbdbd", allTime: "#9e9e9e" }
+    ]
+
+    function applyPalette(i) {
+        const p = palettes[i]
+        cfg_accentColor = p.accent
+        cfg_sessionColor = p.session
+        cfg_allTimeColor = p.allTime
+    }
+
+    // A colour row: a chip you can click, the hex value, and an edit field.
+    component ColourRow: RowLayout {
+        id: row
+        property string label
+        property string value
+        signal picked(string colour)
+
+        QQC2.Label { text: row.label; Layout.preferredWidth: 90 }
+        Rectangle {
+            width: 42; height: 20; radius: 3
+            color: row.value
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.35)
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: dialog.open()
+            }
+        }
+        QQC2.Label { text: row.value; opacity: 0.7 }
+        QQC2.TextField {
+            text: row.value
+            Layout.preferredWidth: 110
+            onTextEdited: row.picked(text)
+        }
+
+        ColorDialog {
+            id: dialog
+            title: row.label
+            selectedColor: row.value
+            onAccepted: row.picked(selectedColor.toString())
+        }
     }
 
     Kirigami.FormLayout {
@@ -46,22 +88,24 @@ Kirigami.ScrollablePage {
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Show"
+            text: "Display Options"
             font.bold: true
+            Layout.alignment: Qt.AlignHCenter
         }
-        QQC2.CheckBox { id: showBalance; text: "Balance (top, largest number)" }
+        QQC2.CheckBox { id: showBalance; text: "Balance — how much is left (top, biggest)" }
+        QQC2.CheckBox { id: showSession; text: "Current sesh — cost until now" }
+        QQC2.CheckBox { id: showPeak; text: "Peak window — red at peak, green off-peak" }
         QQC2.CheckBox { id: showContext; text: "Context bar and percentage" }
         QQC2.CheckBox { id: showTokens; text: "Tokens left / context size" }
-        QQC2.CheckBox { id: showSession; text: "This session (cost, hit / miss)" }
-        QQC2.CheckBox { id: showAllTime; text: "All time (cost, tokens)" }
+        QQC2.CheckBox { id: showAllTime; text: "All time — cost, tokens" }
         QQC2.CheckBox { id: showRequests; text: "All-time API requests" }
-        QQC2.CheckBox { id: showPeak; text: "Peak / off-peak price window" }
         QQC2.CheckBox { id: showPercent; text: "Percent of balance used" }
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Text sizes (pixels)"
+            text: "Text Sizes"
             font.bold: true
+            Layout.alignment: Qt.AlignHCenter
         }
         QQC2.SpinBox { id: smallSize; Kirigami.FormData.label: "Labels:"; from: 6; to: 18 }
         QQC2.SpinBox { id: bodySize; Kirigami.FormData.label: "Body:"; from: 8; to: 24 }
@@ -70,64 +114,67 @@ Kirigami.ScrollablePage {
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Colours"
+            text: "Palette"
             font.bold: true
+            Layout.alignment: Qt.AlignHCenter
         }
-
         RowLayout {
-            Kirigami.FormData.label: "Palette:"
+            Kirigami.FormData.label: "Presets:"
             Repeater {
-                model: 5
+                model: page.palettes
                 delegate: Rectangle {
-                    required property int index
-                    width: 26; height: 26; radius: 13
-                    color: page.presetColors(index).accent
-                    border.width: 2
-                    border.color: Kirigami.Theme.highlightColor
-                    QQC2.ToolTip.text: ["aurora", "sunset", "violet", "ocean", "mono"][index]
-                    QQC2.ToolTip.visible: mouse.containsMouse
+                    required property var modelData
+                    width: 30; height: 22; radius: 4
+                    color: modelData.accent
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.35)
+                    QQC2.ToolTip.text: modelData.name
+                    QQC2.ToolTip.visible: hover.containsMouse
                     MouseArea {
-                        id: mouse
+                        id: hover
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: {
-                            const p = page.presetColors(index)
-                            page.cfg_accentColor = p.accent
-                            page.cfg_sessionColor = p.session
-                            page.cfg_allTimeColor = p.allTime
-                        }
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: page.applyPalette(index)
                     }
                 }
             }
         }
 
-        QQC2.TextField {
+        QQC2.Label {
+            Kirigami.FormData.isSection: true
+            text: "Status Colours"
+            font.bold: true
+            Layout.alignment: Qt.AlignHCenter
+        }
+        ColourRow {
             Kirigami.FormData.label: "Accent:"
-            text: page.cfg_accentColor
-            onTextEdited: page.cfg_accentColor = text
-            placeholderText: "#7aa2ff"
+            label: "Accent"
+            value: page.cfg_accentColor
+            onPicked: page.cfg_accentColor = colour
         }
-        QQC2.TextField {
+        ColourRow {
             Kirigami.FormData.label: "Session:"
-            text: page.cfg_sessionColor
-            onTextEdited: page.cfg_sessionColor = text
-            placeholderText: "#52e0a4"
+            label: "Session"
+            value: page.cfg_sessionColor
+            onPicked: page.cfg_sessionColor = colour
         }
-        QQC2.TextField {
+        ColourRow {
             Kirigami.FormData.label: "All time:"
-            text: page.cfg_allTimeColor
-            onTextEdited: page.cfg_allTimeColor = text
-            placeholderText: "#f2b134"
+            label: "All time"
+            value: page.cfg_allTimeColor
+            onPicked: page.cfg_allTimeColor = colour
         }
 
         QQC2.Label {
             Kirigami.FormData.isSection: true
-            text: "Refresh"
+            text: "Update"
             font.bold: true
+            Layout.alignment: Qt.AlignHCenter
         }
         QQC2.SpinBox {
             id: refreshSeconds
-            Kirigami.FormData.label: "Every (s):"
+            Kirigami.FormData.label: "Interval (seconds):"
             from: 5; to: 600; stepSize: 5
         }
     }
