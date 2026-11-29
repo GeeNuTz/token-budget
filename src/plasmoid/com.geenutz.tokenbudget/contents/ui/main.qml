@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.plasma5support as P5Support
@@ -35,11 +36,14 @@ PlasmoidItem {
 
     // ---- themes ----------------------------------------------------------
     readonly property var themes: ({
-        "dark":     { accent: "#7aa2ff", session: "#52e0a4", allTime: "#f2b134", bg: "#1b1d23", text: "#ffffff" },
-        "light":    { accent: "#3b6fd8", session: "#1f9d63", allTime: "#b4760c", bg: "#f5f6f8", text: "#12141a" },
+        // A theme owns its foreground *and* background: the popup is painted from `bg`,
+        // so light is genuinely light instead of dark text on a dark panel.
+        "dark":     { accent: "#7aa2ff", session: "#52e0a4", allTime: "#f2b134", bg: "#15171c", text: "#ffffff" },
+        "light":    { accent: "#2f5fd0", session: "#12805a", allTime: "#9a6206", bg: "#f4f6f9", text: "#14161c" },
         "aetheris": { accent: "#b07cff", session: "#5cf2d0", allTime: "#ff9f43", bg: "#14121c", text: "#f2eaff" },
-        "comfy":    { accent: "#ff8fb1", session: "#8ce99a", allTime: "#ffd43b", bg: "#201a1f", text: "#fff2f6" },
-        "sapphire": { accent: "#3fb6ff", session: "#6ef2a0", allTime: "#ffd166", bg: "#0d1622", text: "#eaf6ff" }
+        "comfy":    { accent: "#8ce99a", session: "#ff8fb1", allTime: "#ffd43b", bg: "#1a201c", text: "#f2fff5" },
+        "sapphire": { accent: "#3fb6ff", session: "#6ef2a0", allTime: "#ffd166", bg: "#0d1622", text: "#eaf6ff" },
+        "custom":   { accent: "#7aa2ff", session: "#52e0a4", allTime: "#f2b134", bg: "#15171c", text: "#ffffff" }
     })
     readonly property var palette: themes[cfg.theme ?? "dark"] ?? themes.dark
 
@@ -219,9 +223,16 @@ PlasmoidItem {
     }
 
     // ---- popup -----------------------------------------------------------
-    fullRepresentation: ColumnLayout {
+    fullRepresentation: Rectangle {
         Layout.preferredWidth: 360
-        Layout.preferredHeight: implicitHeight
+        Layout.preferredHeight: inner.implicitHeight + 20
+        radius: 12
+        color: root.palette.bg
+
+    ColumnLayout {
+        id: inner
+        anchors.fill: parent
+        anchors.margins: 10
         spacing: 8
 
         RowLayout {
@@ -284,6 +295,35 @@ PlasmoidItem {
                             checked: (root.cfg.theme ?? "dark") === modelData
                             onClicked: root.cfg.theme = modelData
                         }
+                    }
+                }
+
+
+                RowLayout {
+                    visible: root.customColors
+                    Layout.fillWidth: true
+                    spacing: 4
+                    PlasmaComponents3.Button {
+                        text: "Accent"; font.pixelSize: root.smallSize
+                        onClicked: { dlg.target = "accent"; dlg.selectedColor = root.cfg.accentColor ?? "#7aa2ff"; dlg.open() }
+                    }
+                    PlasmaComponents3.Button {
+                        text: "Session"; font.pixelSize: root.smallSize
+                        onClicked: { dlg.target = "session"; dlg.selectedColor = root.cfg.sessionColor ?? "#52e0a4"; dlg.open() }
+                    }
+                    PlasmaComponents3.Button {
+                        text: "All time"; font.pixelSize: root.smallSize
+                        onClicked: { dlg.target = "allTime"; dlg.selectedColor = root.cfg.allTimeColor ?? "#f2b134"; dlg.open() }
+                    }
+                }
+
+                ColorDialog {
+                    id: dlg
+                    property string target: "accent"
+                    onAccepted: {
+                        if (target === "accent") root.cfg.accentColor = selectedColor
+                        else if (target === "session") root.cfg.sessionColor = selectedColor
+                        else root.cfg.allTimeColor = selectedColor
                     }
                 }
 
@@ -410,5 +450,6 @@ PlasmoidItem {
         }
 
         Item { Layout.fillHeight: true }
+    }
     }
 }
