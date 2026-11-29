@@ -9,6 +9,8 @@ import org.kde.kirigami as Kirigami
 Kirigami.ScrollablePage {
     id: page
 
+    property alias cfg_theme: themeBox.currentText
+
     // ---- display ---------------------------------------------------------
     property alias cfg_showBalance: showBalance.checked
     property alias cfg_showContext: showContext.checked
@@ -18,6 +20,12 @@ Kirigami.ScrollablePage {
     property alias cfg_showRequests: showRequests.checked
     property alias cfg_showPeak: showPeak.checked
     property alias cfg_showPercent: showPercent.checked
+
+    QQC2.ComboBox {
+        id: themeBox
+        Kirigami.FormData.label: "Theme"
+        model: ["dark", "light", "aetheris", "comfy", "sapphire"]
+    }
 
     // ---- sizes -----------------------------------------------------------
     property alias cfg_smallSize: smallSize.value

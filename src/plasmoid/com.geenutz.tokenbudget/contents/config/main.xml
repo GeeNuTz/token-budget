@@ -32,6 +32,9 @@
     <!-- DeepSeek API key for the live balance. Stored in the widget config
          (user-only KConfig); the collector also accepts DEEPSEEK_API_KEY and
          ~/.dsh/secrets/deepseek.key. Leave empty to keep the copied balance. -->
+    <entry name="theme" type="String">
+      <default>dark</default>
+    </entry>
     <entry name="apiKey" type="String"><default></default></entry>
 
     <!-- how often the collector runs -->

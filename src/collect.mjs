@@ -209,6 +209,8 @@ function liveBalance() {
 
   const cached = readJson(BALANCE_CACHE, null);
   if (cached && Date.now() - cached.at < BALANCE_TTL_MS) return cached;
+  // On a failed fetch keep the last real reading instead of the copied constant:
+  // a stale-but-real balance beats a number that was typed in once.
 
   try {
     const raw = execFileSync("curl", ["-s", "-m", "12", "-H", `Authorization: Bearer ${key}`,

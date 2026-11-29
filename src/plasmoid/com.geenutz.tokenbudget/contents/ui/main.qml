@@ -15,6 +15,7 @@ PlasmoidItem {
     // Replaced with the absolute collector path by install.sh
     readonly property string collector: "@@COLLECTOR@@"
     property var info: ({ ok: false })
+    property bool showSettings: false
 
     // ---- settings --------------------------------------------------------
     readonly property var cfg: plasmoid.configuration
@@ -32,11 +33,24 @@ PlasmoidItem {
     readonly property bool showPeak: cfg.showPeak ?? true
     readonly property bool showPercent: cfg.showPercent ?? true
 
+    // ---- themes ----------------------------------------------------------
+    readonly property var themes: ({
+        "dark":     { accent: "#7aa2ff", session: "#52e0a4", allTime: "#f2b134", bg: "#1b1d23", text: "#ffffff" },
+        "light":    { accent: "#3b6fd8", session: "#1f9d63", allTime: "#b4760c", bg: "#f5f6f8", text: "#12141a" },
+        "aetheris": { accent: "#b07cff", session: "#5cf2d0", allTime: "#ff9f43", bg: "#14121c", text: "#f2eaff" },
+        "comfy":    { accent: "#ff8fb1", session: "#8ce99a", allTime: "#ffd43b", bg: "#201a1f", text: "#fff2f6" },
+        "sapphire": { accent: "#3fb6ff", session: "#6ef2a0", allTime: "#ffd166", bg: "#0d1622", text: "#eaf6ff" }
+    })
+    readonly property var palette: themes[cfg.theme ?? "dark"] ?? themes.dark
+
     readonly property bool useTheme: cfg.useThemeColor ?? false
-    readonly property color accent: useTheme ? Kirigami.Theme.highlightColor : (cfg.accentColor ?? "#7aa2ff")
-    readonly property color sessionColor: useTheme ? Kirigami.Theme.positiveTextColor : (cfg.sessionColor ?? "#52e0a4")
-    readonly property color allTimeColor: useTheme ? Kirigami.Theme.neutralTextColor : (cfg.allTimeColor ?? "#f2b134")
-    readonly property color primaryText: useTheme ? Kirigami.Theme.textColor : "white"
+    readonly property string themeName: cfg.theme ?? "dark"
+    readonly property bool customColors: themeName === "custom"
+    property bool revealKey: false
+    readonly property color accent: useTheme ? Kirigami.Theme.highlightColor : (customColors ? (cfg.accentColor ?? palette.accent) : palette.accent)
+    readonly property color sessionColor: useTheme ? Kirigami.Theme.positiveTextColor : (customColors ? (cfg.sessionColor ?? palette.session) : palette.session)
+    readonly property color allTimeColor: useTheme ? Kirigami.Theme.neutralTextColor : (customColors ? (cfg.allTimeColor ?? palette.allTime) : palette.allTime)
+    readonly property color primaryText: useTheme ? Kirigami.Theme.textColor : palette.text
     readonly property color peakColor: "#ff5c7a"
     readonly property color offPeakColor: "#52e0a4"
 
@@ -219,14 +233,103 @@ PlasmoidItem {
                 color: root.accent
             }
             Item { Layout.fillWidth: true }
+            PlasmaComponents3.ToolButton {
+                text: root.showSettings ? "✕ Settings" : "⚙ Settings"
+                font.pixelSize: root.smallSize
+                onClicked: root.showSettings = !root.showSettings
+                PlasmaComponents3.ToolTip { text: "API key, sections, sizes" }
+            }
             PlasmaComponents3.Label {
                 visible: root.showBalance
-                text: root.info.balanceLive ? "live" : "copied"
+                text: root.info.balanceLive ? "live" : "cached"
                 font.pixelSize: root.smallSize
                 opacity: 0.6
             }
         }
 
+
+        PlasmaComponents3.Label {
+            visible: !root.showSettings && !(root.cfg.apiKey ?? "")
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: "No API key yet — press ⚙ Settings to add one; without it the balance is only the last copied number."
+            font.pixelSize: root.smallSize
+            opacity: 0.7
+        }
+
+        // ---- settings, inside the widget (no Plasma dialog needed) --------
+        Rectangle {
+            visible: root.showSettings
+            Layout.fillWidth: true
+            implicitHeight: settings.implicitHeight + 20
+            radius: 8
+            color: Qt.rgba(1, 1, 1, 0.06)
+
+            ColumnLayout {
+                id: settings
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 6
+
+                PlasmaComponents3.Label { text: "Theme"; font.pixelSize: root.smallSize; opacity: 0.7 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Repeater {
+                        model: ["dark", "light", "aetheris", "comfy", "sapphire", "custom"]
+                        PlasmaComponents3.ToolButton {
+                            text: modelData
+                            font.pixelSize: root.smallSize
+                            checkable: true
+                            checked: (root.cfg.theme ?? "dark") === modelData
+                            onClicked: root.cfg.theme = modelData
+                        }
+                    }
+                }
+
+                PlasmaComponents3.Label { text: "API key"; font.pixelSize: root.smallSize; opacity: 0.7 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    PlasmaComponents3.TextField {
+                        id: keyField
+                        Layout.fillWidth: true
+                        font.pixelSize: root.smallSize
+                        placeholderText: "sk-… (stored in the widget config)"
+                        echoMode: root.revealKey ? TextInput.Normal : TextInput.Password
+                        text: root.cfg.apiKey ?? ""
+                        onEditingFinished: root.cfg.apiKey = text
+                    }
+                    PlasmaComponents3.ToolButton {
+                        text: root.revealKey ? "🙈" : "👁"
+                        font.pixelSize: root.smallSize
+                        onClicked: root.revealKey = !root.revealKey
+                        PlasmaComponents3.ToolTip { text: root.revealKey ? "Hide the key" : "Show the key" }
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: 12
+                    rowSpacing: 2
+                    PlasmaComponents3.CheckBox { text: "Balance"; checked: root.showBalance; onClicked: root.cfg.showBalance = checked; font.pixelSize: root.smallSize }
+                    PlasmaComponents3.CheckBox { text: "Session"; checked: root.showSession; onClicked: root.cfg.showSession = checked; font.pixelSize: root.smallSize }
+                    PlasmaComponents3.CheckBox { text: "All time"; checked: root.showAllTime; onClicked: root.cfg.showAllTime = checked; font.pixelSize: root.smallSize }
+                    PlasmaComponents3.CheckBox { text: "Context"; checked: root.showContext; onClicked: root.cfg.showContext = checked; font.pixelSize: root.smallSize }
+                    PlasmaComponents3.CheckBox { text: "Peak"; checked: root.showPeak; onClicked: root.cfg.showPeak = checked; font.pixelSize: root.smallSize }
+                    PlasmaComponents3.CheckBox { text: "Percent"; checked: root.showPercent; onClicked: root.cfg.showPercent = checked; font.pixelSize: root.smallSize }
+                }
+
+                PlasmaComponents3.Label { text: "Big number size: " + Math.round(root.cfg.bigSize ?? 30); font.pixelSize: root.smallSize; opacity: 0.7 }
+                PlasmaComponents3.Slider {
+                    Layout.fillWidth: true
+                    from: 20; to: 48; stepSize: 1
+                    value: root.cfg.bigSize ?? 30
+                    onMoved: root.cfg.bigSize = Math.round(value)
+                }
+            }
+        }
         // 1. what is left
         BigMoney {
             visible: root.showBalance && root.okay
