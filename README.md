@@ -1,6 +1,7 @@
 # Token Budget — Plasma widget
 
-<img src="docs/screenshots/widget.png" alt="DSH Usage popup: balance at the top, current session cost and its share of the balance, the peak-hours badge, context bar, and all-time spend" width="320">
+> **Screenshot not published:** the widget screenshot showed real balance and spend figures.
+> Regenerate one against demo values before adding it back.
 
 Plasma 6 widget showing DeepSeek Harness usage: context window fill, tokens left,
 per-session and all-time cost, remaining API balance, and a peak/off-peak indicator.
