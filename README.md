@@ -114,3 +114,18 @@ dashboard. Set it to `null` to hide the line. Off-peak discount and window live 
 - Imported session copies (`import-session-…`, `import-import-session-…`) are skipped in
   favour of the canonical directory, so one session is never counted three times.
 - Off-peak only describes the rate in force *now*; it is not multiplied into the totals.
+
+## Credits & thanks
+
+- **KDE Plasma 6 / Qt** — the widget runtime and the panel/popup APIs
+- **DeepSeek Harness (DSH)** — the session logs this widget reads, in a format that can be parsed
+  without hooking the running client
+- **DeepSeek platform pricing** — the reference for per-model prices and balance
+  ([pricing](https://platform.deepseek.com/pricing))
+
+Thanks to the Plasma developers for a widget API that survives version bumps, and to DSH for keeping
+sessions as plain (zstd-compressed) files instead of an opaque database.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
