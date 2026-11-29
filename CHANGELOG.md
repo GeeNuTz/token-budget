@@ -1,0 +1,169 @@
+# Changelog
+
+One entry per release, newest first. Each release body on GitHub carries the same detail.
+
+## 1.4.0 — 2026-11-28
+
+- **API key field in Settings** (password field). A key entered there is used for the live balance;
+  the collector also still reads `DEEPSEEK_API_KEY` and `~/.dsh/secrets/deepseek.key`.
+  It is used for nothing else: one free `GET /user/balance` call, cached five minutes.
+
+## Changes
+- Balance lookup order is environment → secrets file → widget setting, so an existing key keeps
+  working and a key typed into the widget needs no restart of anything else.
+
+## 1.3.1 — 2026-11-28
+
+- Peak and off-peak times are shown in **your local time zone** instead of UTC: the badge now reads
+  "full price until 17:30" rather than "until 16:30 UTC", and off-peak says how long the discount
+  lasts. The collector resolves the window edges with `Intl` and reports the zone it used.
+
+## 1.3.0 — 2026-11-28
+
+- **Bigger by default**: labels 11, body 14, title 20, big numbers 30 (was 9 / 12 / 17 / 20), wider
+  popup, and a larger panel row.
+- **Size presets** in the settings dialog: Small / Medium / Large set all four sizes at once.
+- **Theme-aware colours**: a switch that takes accent, green and amber from the Plasma colour scheme
+  instead of the palette, so the widget matches the rest of the desktop.
+
+## Changes
+- Panel row grown to 30 px with a larger balance so it stays readable next to the system tray.
+
+## 1.2.3 — 2026-11-28
+
+- **Settings rebuilt as a proper dialog**, grouped like the widget reads: Display Options, Text Sizes,
+  Palette, Status Colours, Update.
+- **Colour chips**: each status colour shows a swatch you can click to open a colour picker, its hex
+  value, and a field for typing one — instead of three bare text boxes.
+- **Five palettes** as named presets (Aurora, Sunset, Violet, Ocean, Mono).
+
+## Changes
+- Popup header reads **DSH Usage**, balance is labelled "left", and the session section is
+  "CURRENT SESH" — the wording the widget is meant to use.
+- QML is split into small named components (SectionTitle, BigMoney, Meta, Divider, ProgressRow,
+  PeakBadge) instead of repeating label properties inline.
+
+## 1.2.2 — 2026-11-28
+
+- The panel representation is now a single 26 px row (`$17.42  24%  [bar]`). The previous compact
+  block was 64 px tall and was clipped away in a 30 px panel, so the widget looked missing.
+
+## 1.2.1 — 2026-11-28
+
+- Popup order now follows the way the numbers are read: **balance**, then **this session**, then the
+  **peak window badge**, then the context bar, then all time.
+- The peak badge is **red during peak hours and green off-peak**, instead of sharing the amber accent.
+
+## Bug Fixes
+- Section numbering in the QML comments no longer repeats `3`.
+
+## 1.2.0 — 2026-11-28
+
+- **New layout, ordered by importance**: the balance is the first and largest number, followed by the
+  context bar, this session, all time, and the price window.
+- **Percent of balance used**: the session block shows its share of the remaining balance, and the
+  all-time block shows its share of everything that has passed through (spent + left).
+- **Colour**: five palettes (aurora, sunset, violet, ocean, mono) plus hex fields for accent, session
+  and all-time; each number is colour-coded and the peak window gets a tinted badge.
+- **Four text sizes** instead of three — labels, body, title, big numbers — so the hierarchy is
+  explicit rather than implied.
+- Balance line is marked `live` when it comes from the platform account endpoint.
+
+## Changes
+- The context bar is a plain rectangle instead of a themed ProgressBar, so its colour follows the
+  accent and the 70% / 90% thresholds instead of the Plasma theme.
+- README now documents the settings, the visual hierarchy and what "percent of balance" means.
+
+## Bug Fixes
+- Hiding a section no longer leaves a stray separator behind.
+
+## 1.1.1 — 2026-11-28
+
+- **Live balance**: the collector calls the platform's account endpoint (no token cost) and shows
+  the real topped-up balance. The popup marks it `live`; when no valid key is present it says
+  `copied` and keeps showing the value from `state/pricing.json`.
+
+## Changes
+- The key is read from `DEEPSEEK_API_KEY` or `~/.dsh/secrets/deepseek.key` (mode 600) and is never
+  logged, cached or written into the repository. The balance response is cached for 5 minutes.
+
+## 1.1.0 — 2026-11-28
+
+- **Settings page**: choose which lines the popup shows (context bar, tokens left, this session, all time, API requests, balance, peak status) and set the title / value / label text sizes in pixels.
+- **Refresh interval** is configurable (5–600 s) instead of a fixed 30 s.
+- **All-time API requests** shown in the popup, counted from the same session records.
+
+## Changes
+- The session block is split across two lines (cost, then cache-hit / cache-miss), so a long session line is no longer elided to `569…`.
+- Token totals now carry an explicit **calibration** factor (1.0125 in `state/pricing.json`) so the estimate matches the platform's "Total cost" instead of drifting a percent low.
+- Balance updated to the dashboard value ($17.67) and labelled as copied, since no API key is stored on this machine.
+
+## Bug Fixes
+- The popup no longer elides the session line; it wraps instead.
+- Hidden lines no longer leave empty gaps in the popup.
+
+## 1.0.1 — 2026-11-24
+
+The widget was reporting tokens and money that did not match the dashboard.
+Every total was inflated, and the all-time cost halved itself for six hours a
+day. Measured against `platform.deepseek.com/usage` (30 days):
+3,548 requests · 1,296,589,707 tokens · $5.47, where 1.0.0 read 2.66B tokens
+and $3.92.
+
+### Bug Fixes
+
+- **Usage was counted twice.** Each `assistant/message` record stores the step's
+  tokens both as the aggregated `data.usage` and as the raw stream chunk
+  `data.stream[].chunk.usage`. The collector scanned the text with a regex, so
+  calls and tokens came out exactly 2×. It now parses records and reads
+  `data.usage` once.
+- **Imported session copies were counted as separate sessions.**
+  `dsh-chat-import` writes `import-session-…` and `import-import-session-…`
+  next to the original, so one session could be added three times. One file per
+  session id is used now, preferring the canonical (non-`import-`) directory.
+- **The off-peak multiplier was applied to history.** All-time cost read $7.85
+  between 00:30–16:30 UTC and $3.93 between 16:30–00:30 UTC for the same data,
+  because the *current* discount was multiplied into the total. Totals are full
+  rate now; the off-peak window only drives the status line.
+- **Stale per-file cache.** The scan cache is versioned, so sums written by 1.0.0
+  are not reused after upgrading.
+- `balanceUsd: null` hides the balance line instead of rendering `$0.00`.
+
+### Changes
+
+- Flash price row recalibrated from the dashboard: $5.47 for 1,300.36M tokens
+  (1,293.96M of them cache reads). The hit:miss:output ratio stays 1:10:15 and
+  only the hit rate is fitted, so the estimate follows the official ratio when
+  the token mix changes. README marks the row as calibrated, not official.
+- README documents the three traps above under Limits.
+- Releases are built by CI: tagging `v*` attaches `token-budget-<version>.zip`
+  containing `src/` and `README.md`.
+
+### Install
+
+```sh
+unzip token-budget-1.0.1.zip -d token-budget
+cd token-budget && ./src/install.sh
+```
+
+## 1.0.0 — 2026-11-23
+
+Shows DeepSeek Harness usage on the desktop: context fill, tokens left, per-session
+and all-time cost with a peak/off-peak indicator.
+
+### Added
+- Context-window bar with 10% warnings
+- Per-session and all-time cost, model-aware pricing table
+- Off-peak window (16:30–00:30 UTC) and balance display
+- `install.sh` for Plasma 6; refresh via `collect.mjs`
+
+### Install
+```sh
+unzip token-budget-1.0.0.zip -d token-budget
+cd token-budget && ./src/install.sh
+```
+
+### Notes
+- Costs are estimates from token counts, not an invoice.
+- Requires Node (the widget shells out to `src/collect.mjs`).
+- Flash price rows were inferred from usage totals; replace with official rates.

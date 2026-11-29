@@ -129,3 +129,7 @@ sessions as plain (zstd-compressed) files instead of an opaque database.
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
+
+## Changelog
+
+Every release is listed in [`CHANGELOG.md`](CHANGELOG.md), mirrored from the release notes.
