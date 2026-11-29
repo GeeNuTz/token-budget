@@ -140,6 +140,22 @@ function scanText(text) {
   let model = null;
   const modelRe = /"model":"([^"]+)"/g;
   while ((m = modelRe.exec(text))) model = m[1];
+  // Local clock windows for the pricing periods (LAW-21: derived from the
+  // configured UTC window, not typed by hand).
+  const localHM = (utcHHMM) => {
+    const [h, m] = utcHHMM.split(":").map(Number);
+    const d = new Date();
+    d.setUTCHours(h, m, 0, 0);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  };
+  const peakSchedule = {
+    offStart: localHM(pricing.offPeakStartUtc),
+    offEnd: localHM(pricing.offPeakEndUtc),
+    peakStart: localHM(pricing.offPeakEndUtc),
+    peakEnd: localHM(pricing.offPeakStartUtc),
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+
   return { ...sums, window, sessionId: idm ? idm[1] : null, model };
 }
 
@@ -372,9 +388,26 @@ if (live && Number.isFinite(live.total)) {
 } else {
   out.balanceLive = false;
 }
+out.model = process.env.DSH_MODEL || out.model || null;
+
+// Local clock windows for the two price periods, computed from the UTC edges.
+const localHM = (utcHHMM) => {
+  const [h, m] = utcHHMM.split(":").map(Number);
+  const d = new Date();
+  d.setUTCHours(h, m, 0, 0);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+};
+const peakSchedule = {
+  offStart: localHM(DEFAULT_PRICING.offPeakStartUtc),
+  offEnd: localHM(DEFAULT_PRICING.offPeakEndUtc),
+  peakStart: localHM(DEFAULT_PRICING.offPeakEndUtc),
+  peakEnd: localHM(DEFAULT_PRICING.offPeakStartUtc),
+  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+};
 
 Object.assign(out, {
   ok: !!current,
+  peakSchedule,
   peak: {
     offPeak,
     discount,

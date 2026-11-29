@@ -327,6 +327,15 @@ PlasmoidItem {
                     }
                 }
 
+                PlasmaComponents3.Label { text: "Model label"; font.pixelSize: root.smallSize; opacity: 0.7 }
+                PlasmaComponents3.TextField {
+                    Layout.fillWidth: true
+                    font.pixelSize: root.smallSize
+                    placeholderText: "flash / pro"
+                    text: root.cfg.modelName ?? "flash"
+                    onEditingFinished: root.cfg.modelName = text
+                }
+
                 PlasmaComponents3.Label { text: "API key"; font.pixelSize: root.smallSize; opacity: 0.7 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -424,6 +433,23 @@ PlasmoidItem {
             ratio: root.pct
             tone: root.contextColor
         }
+        Meta {
+            visible: root.okay && root.info.peakSchedule !== undefined
+            pixel: root.smallSize
+            copy: (root.info.peak
+                   ? "PEAK " + root.info.peakSchedule.peakStart + "–" + root.info.peakSchedule.peakEnd
+                     + " · OFF-PEAK " + root.info.peakSchedule.offStart + "–" + root.info.peakSchedule.offEnd
+                   : "")
+                  + "  (" + (root.info.peakSchedule ? root.info.peakSchedule.zone : "") + ")"
+            tone: Qt.rgba(1, 1, 1, 0.6)
+        }
+        Meta {
+            visible: root.okay
+            pixel: root.smallSize
+            copy: "model: " + (root.cfg.modelName ?? "flash") + (root.info.model ? " (session: " + root.info.model + ")" : "")
+            tone: Qt.rgba(1, 1, 1, 0.6)
+        }
+
         Meta {
             visible: root.showContext && root.okay
             pixel: root.smallSize
