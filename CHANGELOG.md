@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.1] - 2026-12-05
+
+### Fixed
+
+- **Cost was priced with one model for the whole history.** Every session was billed with whichever model the newest
+  session used (`priceFor(current.model)`), so a `deepseek-v4-pro` run could be costed at flash rates. Tokens are now
+  bucketed per model and each bucket is priced with its own row before the calibration factor.
+- Removed a stale duplicate `const cost2 = cost * calibration` left behind by the earlier per-model refactor; it
+  referenced a `cost` that no longer existed and would have thrown at runtime.
+- Verified: 15 sessions, 7,556 calls, 3.15B tokens, $13.38 estimated, live balance $11.45.
+
+
 One entry per release, newest first. Each release body on GitHub carries the same detail.
 
 ## 1.4.0 — 2026-11-28

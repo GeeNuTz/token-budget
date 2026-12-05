@@ -307,6 +307,8 @@ if (!fs.existsSync(PRICING)) {
 
 const nextCache = {};
 const totals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, sessions: 0 };
+// per-model token buckets: a session that ran on a pro model must not be priced as flash
+const byModel = {};
 let current = null;
 
 for (const f of filesToScan) {
@@ -340,6 +342,13 @@ for (const f of filesToScan) {
     totals.cacheWrite += sums.cacheWrite;
     totals.calls += sums.calls;
     totals.sessions++;
+    const m = sums.model || 'unknown';
+    byModel[m] = byModel[m] || { cacheRead: 0, input: 0, output: 0, calls: 0, sessions: 0 };
+    byModel[m].cacheRead += sums.cacheRead;
+    byModel[m].input += sums.input;
+    byModel[m].output += sums.output;
+    byModel[m].calls += sums.calls;
+    byModel[m].sessions += 1;
   }
   // newest file with usage = the session you are in
   if (sums.calls > 0) current = { ...sums, path: f.path, mtimeMs: f.mtimeMs };
@@ -360,6 +369,15 @@ const out = {
 };
 
 const defaultPrice = priceFor(current?.model);
+
+// Sum the per-model buckets with their own price rows. A v4-pro session must not be
+// billed at flash rates (or the reverse) — that was a silent distortion.
+const cost2 = Object.entries(byModel).reduce((sum, [model, b]) => {
+  const pr = priceFor(model === 'unknown' ? null : model);
+  return sum + (b.cacheRead / 1e6) * pr.inputCacheHitPerM
+             + (b.input / 1e6) * pr.inputCacheMissPerM
+             + (b.output / 1e6) * pr.outputPerM;
+}, 0) * (pricing.calibration || 1);
 const cost =
   (totals.cacheRead / 1e6) * defaultPrice.inputCacheHitPerM +
   (totals.input / 1e6) * defaultPrice.inputCacheMissPerM +
@@ -375,8 +393,7 @@ const discount = offPeak ? (pricing.offPeakDiscount ?? 0.5) : 1;
 // Platform-vs-model calibration: platform.deepseek.com/usage bills a little more
 // than our per-token model (cache writes, rounding). The factor is explicit in
 // pricing.json so nobody has to guess why the two differ.
-const calibration = Number(pricing.calibration ?? 1);
-const cost2 = cost * calibration;
+const calibration = Number(pricing.calibration ?? 1);   // applied in the per-model sum above
 
 const live = liveBalance();
 if (live && Number.isFinite(live.total)) {
