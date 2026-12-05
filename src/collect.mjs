@@ -396,14 +396,21 @@ const discount = offPeak ? (pricing.offPeakDiscount ?? 0.5) : 1;
 const calibration = Number(pricing.calibration ?? 1);   // applied in the per-model sum above
 
 const live = liveBalance();
+const BASELINE_USD = Number(pricing.balanceUsd ?? 0) || 0;
 if (live && Number.isFinite(live.total)) {
   out.balanceUsd = live.total;
   out.balanceCurrency = live.currency;
   out.balanceLive = true;
   out.balanceAvailable = live.available;
   out.balanceToppedUp = live.toppedUp;
+  out.balanceSource = 'live';
+  // The hand-copied number in pricing.json is a baseline, not the balance.
+  out.balanceBaselineUsd = BASELINE_USD || null;
+  out.spentSinceBaselineUsd = BASELINE_USD > 0 ? Math.max(0, BASELINE_USD - live.total) : null;
 } else {
   out.balanceLive = false;
+  out.balanceSource = 'baseline';
+  out.balanceBaselineUsd = BASELINE_USD || null;
 }
 out.model = process.env.DSH_MODEL || out.model || null;
 
