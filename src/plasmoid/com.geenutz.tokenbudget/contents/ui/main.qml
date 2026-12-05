@@ -393,6 +393,15 @@ PlasmoidItem {
             tone: Qt.rgba(1, 1, 1, 0.55)
         }
 
+        Meta {
+            visible: root.okay && root.info.spentSinceBaselineUsd > 0
+            Layout.fillWidth: true
+            pixel: root.smallSize
+            copy: "spent $" + Number(root.info.spentSinceBaselineUsd).toFixed(2) + " since the $"
+                  + Number(root.info.balanceBaselineUsd).toFixed(2) + " baseline"
+            tone: Qt.rgba(1, 1, 1, 0.5)
+        }
+
         Divider { visible: root.okay }
 
         // 2. this session
@@ -460,7 +469,7 @@ PlasmoidItem {
         }
 
         // 5. lifetime
-        SectionTitle { visible: root.showAllTime && root.okay; text: "ALL TIME"; pixel: root.smallSize }
+        SectionTitle { visible: root.showAllTime && root.okay; text: "LAST " + ((root.info.totals && root.info.totals.windowDays) || 30) + " DAYS"; pixel: root.smallSize }
         BigMoney {
             visible: root.showAllTime && root.okay
             amount: root.money(root.allTimeCost)
@@ -472,6 +481,8 @@ PlasmoidItem {
             pixel: root.smallSize
             copy: (root.showPercent && root.showBalance ? root.share(root.lifetimeShare) + " of total spend · " : "")
                   + (root.info.totals ? root.shortNum(root.info.totals.totalTokens) + " tokens" : "")
+                  + (root.info.totals && root.info.totals.allTime && root.info.totals.allTime.calls !== root.info.totals.calls
+                      ? " · all time " + root.shortNum(root.info.totals.allTime.totalTokens) : "")
                   + (root.showRequests && root.info.totals ? " · " + root.info.totals.requests + " requests" : "")
         }
 

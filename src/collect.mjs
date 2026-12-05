@@ -140,22 +140,6 @@ function scanText(text) {
   let model = null;
   const modelRe = /"model":"([^"]+)"/g;
   while ((m = modelRe.exec(text))) model = m[1];
-  // Local clock windows for the pricing periods (LAW-21: derived from the
-  // configured UTC window, not typed by hand).
-  const localHM = (utcHHMM) => {
-    const [h, m] = utcHHMM.split(":").map(Number);
-    const d = new Date();
-    d.setUTCHours(h, m, 0, 0);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-  };
-  const peakSchedule = {
-    offStart: localHM(pricing.offPeakStartUtc),
-    offEnd: localHM(pricing.offPeakEndUtc),
-    peakStart: localHM(pricing.offPeakEndUtc),
-    peakEnd: localHM(pricing.offPeakStartUtc),
-    zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  };
-
   return { ...sums, window, sessionId: idm ? idm[1] : null, model };
 }
 
@@ -306,7 +290,11 @@ if (!fs.existsSync(PRICING)) {
 }
 
 const nextCache = {};
+// Two ledgers: the pricing window (what the platform shows, e.g. 30 days) and all time.
 const totals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, sessions: 0 };
+const allTime = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, sessions: 0 };
+const windowMs = Math.max(1, Number(pricing.windowDays) || 30) * 24 * 60 * 60 * 1000;
+const windowStart = Date.now() - windowMs;
 // per-model token buckets: a session that ran on a pro model must not be priced as flash
 const byModel = {};
 let current = null;
@@ -336,19 +324,25 @@ for (const f of filesToScan) {
   nextCache[f.path] = sums;
 
   if (sums.calls > 0) {
-    totals.input += sums.input;
-    totals.output += sums.output;
-    totals.cacheRead += sums.cacheRead;
-    totals.cacheWrite += sums.cacheWrite;
-    totals.calls += sums.calls;
-    totals.sessions++;
+    const inWindow = f.mtimeMs >= windowStart;
+    const led = inWindow ? totals : null;
+    allTime.input += sums.input; allTime.output += sums.output;
+    allTime.cacheRead += sums.cacheRead; allTime.cacheWrite += sums.cacheWrite;
+    allTime.calls += sums.calls; allTime.sessions++;
+    if (led) {
+      led.input += sums.input; led.output += sums.output;
+      led.cacheRead += sums.cacheRead; led.cacheWrite += sums.cacheWrite;
+      led.calls += sums.calls; led.sessions++;
+    }
     const m = sums.model || 'unknown';
-    byModel[m] = byModel[m] || { cacheRead: 0, input: 0, output: 0, calls: 0, sessions: 0 };
-    byModel[m].cacheRead += sums.cacheRead;
-    byModel[m].input += sums.input;
-    byModel[m].output += sums.output;
-    byModel[m].calls += sums.calls;
-    byModel[m].sessions += 1;
+    if (inWindow) {
+      byModel[m] = byModel[m] || { cacheRead: 0, input: 0, output: 0, calls: 0, sessions: 0 };
+      byModel[m].cacheRead += sums.cacheRead;
+      byModel[m].input += sums.input;
+      byModel[m].output += sums.output;
+      byModel[m].calls += sums.calls;
+      byModel[m].sessions += 1;
+    }
   }
   // newest file with usage = the session you are in
   if (sums.calls > 0) current = { ...sums, path: f.path, mtimeMs: f.mtimeMs };
@@ -361,7 +355,7 @@ try {
 }
 
 const out = {
-  ok: false,
+  ok: false,   // flipped to true once a balance or a session exists
   at: Date.now(),
   pricing,
   balanceUsd: pricing.balanceUsd,
@@ -378,11 +372,6 @@ const cost2 = Object.entries(byModel).reduce((sum, [model, b]) => {
              + (b.input / 1e6) * pr.inputCacheMissPerM
              + (b.output / 1e6) * pr.outputPerM;
 }, 0) * (pricing.calibration || 1);
-const cost =
-  (totals.cacheRead / 1e6) * defaultPrice.inputCacheHitPerM +
-  (totals.input / 1e6) * defaultPrice.inputCacheMissPerM +
-  (totals.output / 1e6) * defaultPrice.outputPerM;
-
 // The off-peak window only describes the rate that applies *now*. It must not
 // be multiplied into historical totals: doing that halved every past number
 // for six hours a day, so the same widget read $7.85 at 16:00 UTC and $3.93 at
@@ -412,7 +401,7 @@ if (live && Number.isFinite(live.total)) {
   out.balanceSource = 'baseline';
   out.balanceBaselineUsd = BASELINE_USD || null;
 }
-out.model = process.env.DSH_MODEL || out.model || null;
+out.model = process.env.DSH_MODEL || current?.model || Object.keys(byModel)[0] || null;
 
 // Local clock windows for the two price periods, computed from the UTC edges.
 const localHM = (utcHHMM) => {
@@ -430,7 +419,7 @@ const peakSchedule = {
 };
 
 Object.assign(out, {
-  ok: !!current,
+  ok: !!current || Boolean(out.balanceUsd),
   peakSchedule,
   peak: {
     offPeak,
@@ -457,6 +446,14 @@ Object.assign(out, {
     cacheLabel: fmt(totals.cacheRead),
     outLabel: fmt(totals.output),
     totalLabel: fmt(totals.input + totals.output + totals.cacheRead),
+    windowDays: Number(pricing.windowDays) || 30,
+    allTime: {
+      ...allTime,
+      totalTokens: allTime.input + allTime.output + allTime.cacheRead,
+      totalLabel: fmt(allTime.input + allTime.output + allTime.cacheRead),
+      calls: allTime.calls,
+      sessions: allTime.sessions,
+    },
   },
 });
 
@@ -498,7 +495,7 @@ if (current) {
     const p = step * 10;
     notify(
       `Token budget ${p}%`,
-      `${Math.round(pct)}% used · ${fmt(remaining)} left · ${money(cost)}${offPeak ? " · off-peak now" : " · peak rate now"}`,
+      `${Math.round(pct)}% used · ${fmt(remaining)} left · ${money(cost2)}${offPeak ? " · off-peak now" : " · peak rate now"}`,
     );
     out.warnedAt = Date.now();
     out.warnPct = p;
