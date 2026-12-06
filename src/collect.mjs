@@ -386,6 +386,7 @@ const discount = offPeak ? (pricing.offPeakDiscount ?? 0.5) : 1;
 // pricing.json so nobody has to guess why the two differ.
 const calibration = Number(pricing.calibration ?? 1);   // applied in the per-model sum above
 
+const hasKey = Boolean(apiKey());
 const live = liveBalance();
 const BASELINE_USD = Number(pricing.balanceUsd ?? 0) || 0;
 if (live && Number.isFinite(live.total)) {
@@ -422,6 +423,7 @@ const peakSchedule = {
 };
 
 Object.assign(out, {
+  hasKey,
   ok: !!current || Boolean(out.balanceUsd),
   peakSchedule,
   peak: {

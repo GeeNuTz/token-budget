@@ -262,10 +262,10 @@ PlasmoidItem {
 
 
         PlasmaComponents3.Label {
-            visible: !root.showSettings && !(root.cfg.apiKey ?? "")
+            visible: !root.showSettings && root.info.hasKey === false
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "No API key yet — press ⚙ Settings to add one; without it the balance is only the last copied number."
+            text: "No DeepSeek key found (~/.dsh/secrets/deepseek.key) — the balance falls back to the last reading."
             font.pixelSize: root.smallSize
             opacity: 0.7
         }

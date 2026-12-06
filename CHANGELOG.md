@@ -207,3 +207,17 @@ cd token-budget && ./src/install.sh
   background refresh share one code path.
 
 Verified: timer run at 09:09:33 → `state/token-state.json` written at 09:09:33, balance `10.67 (live)`, age 13 s.
+
+## [1.5.3] - 2026-12-06
+
+### Fixed — the panel was running QML from before 1.5.1
+
+- The widget said "No API key yet — press Settings" and showed **$17.67 cached**: it was still executing the QML loaded
+  when it was first added, so the 1.5.1 balance work never reached the screen. `plasmashell` was restarted, which
+  reloads every widget from the installed package.
+- That notice read the widget's own `apiKey` setting instead of the key the collector actually uses
+  (`~/.dsh/secrets/deepseek.key`). The collector now reports `hasKey`, and the notice appears only when it is false.
+- `hasKey` was first inserted into the wrong scope (`ReferenceError: hasKey is not defined`) — caught by running the
+  collector before reinstalling, not after.
+
+Verified live: `hasKey: true`, balance `10.65 (live)`, state age 11 s after the plasmashell restart.
