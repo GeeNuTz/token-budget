@@ -252,7 +252,9 @@ PlasmoidItem {
             }
             PlasmaComponents3.Label {
                 visible: root.showBalance
-                text: root.info.balanceLive ? "live" : "cached"
+                text: root.info.balanceStale
+                    ? "as of " + (root.info.balanceAt ? root.info.balanceAt.slice(11, 16) : "earlier") + " UTC"
+                    : (root.info.balanceLive ? "live" : "baseline")
                 font.pixelSize: root.smallSize
                 opacity: 0.6
             }

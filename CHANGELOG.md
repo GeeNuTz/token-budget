@@ -179,3 +179,17 @@ cd token-budget && ./src/install.sh
 - Costs are estimates from token counts, not an invoice.
 - Requires Node (the widget shells out to `src/collect.mjs`).
 - Flash price rows were inferred from usage totals; replace with official rates.
+
+## [1.5.1] - 2026-12-06
+
+### Fixed — the balance said 17.67 while the platform said 10.67
+
+- On a failed or throttled balance fetch the collector fell back to `pricing.json:balanceUsd` — a number typed by hand
+  weeks ago — and the widget displayed it as the balance. It now falls back to the **last real reading**, labelled
+  `as of HH:MM UTC`; the typed number is only used when there has never been a reading, and then it says `baseline`.
+- `balanceSource` is `live` | `cached` | `baseline`, with `balanceAt` and `balanceStale`, so the panel can never present
+  a stale number as current again.
+- **Cost recalibrated against the platform's own total** for the same window: 8,156 requests · 3,327,371,104 tokens ·
+  $14.32. Model cost was $13.9411 raw → `calibration: 1.0272` (was 1.0125).
+- Request count stays a *step* count (steps that recorded usage), not the platform's HTTP request count — 7,942 vs
+  8,156 is the expected difference (failed and retried calls). The widget labels it `steps` in the detail line.

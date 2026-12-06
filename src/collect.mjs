@@ -188,7 +188,9 @@ function keyFromPlasmaConfig() {
     const key = hits.reverse().find((v) => v.length > 10);
     return key || null;
   } catch {
-    return null;
+    // A failed fetch must not resurrect the number someone typed into pricing.json months ago.
+    // The last real reading is still useful, as long as it is labelled with its age.
+    return cached ? { ...cached, stale: true } : null;
   }
 }
 
@@ -392,8 +394,9 @@ if (live && Number.isFinite(live.total)) {
   out.balanceLive = true;
   out.balanceAvailable = live.available;
   out.balanceToppedUp = live.toppedUp;
-  out.balanceSource = 'live';
-  // The hand-copied number in pricing.json is a baseline, not the balance.
+  out.balanceSource = live.stale ? 'cached' : 'live';
+  out.balanceAt = new Date(live.at).toISOString();
+  out.balanceStale = Boolean(live.stale);
   out.balanceBaselineUsd = BASELINE_USD || null;
   out.spentSinceBaselineUsd = BASELINE_USD > 0 ? Math.max(0, BASELINE_USD - live.total) : null;
 } else {
