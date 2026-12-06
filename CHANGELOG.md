@@ -193,3 +193,17 @@ cd token-budget && ./src/install.sh
   $14.32. Model cost was $13.9411 raw → `calibration: 1.0272` (was 1.0125).
 - Request count stays a *step* count (steps that recorded usage), not the platform's HTTP request count — 7,942 vs
   8,156 is the expected difference (failed and retried calls). The widget labels it `steps` in the detail line.
+
+## [1.5.2] - 2026-12-06
+
+### Fixed — it now updates without being asked
+
+- `token-budget-refresh.service` ran `ExecStart=/usr/bin/env node …` and died every time with **status 127**: systemd
+  does not inherit the shell `PATH`, so `node` (linuxbrew) was not found. The unit now executes
+  `bin/collect.sh`, a wrapper with the absolute node path.
+- The timer fired **every 5 minutes**; a balance that changes between refreshes looked frozen. It is now **1 minute**,
+  and `src/install.sh` writes and enables both units, so a reinstall can't leave the timer broken.
+- The widget's own `executable` data source also goes through the same wrapper, so the on-screen refresh and the
+  background refresh share one code path.
+
+Verified: timer run at 09:09:33 → `state/token-state.json` written at 09:09:33, balance `10.67 (live)`, age 13 s.
