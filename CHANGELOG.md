@@ -221,3 +221,16 @@ Verified: timer run at 09:09:33 → `state/token-state.json` written at 09:09:33
   collector before reinstalling, not after.
 
 Verified live: `hasKey: true`, balance `10.65 (live)`, state age 11 s after the plasmashell restart.
+
+## [1.5.4] - 2026-12-06
+
+### Fixed — the cached fallback was never actually in place
+
+- 1.5.1 claimed "on a failed fetch, keep the last real reading". The patch landed in a *different* `catch` block, so
+  `liveBalance()` still returned `null` and the panel fell back to the hand-typed baseline — which is exactly why it
+  read **$17.67 / baseline** again at 17:07.
+- Both exits are now covered: an unparsable response and a failed `curl` return the cached reading with
+  `stale: true`, so the panel shows `as of HH:MM UTC` instead of a baseline.
+
+Verified: with the endpoint temporarily unreachable the collector returned the cached value; as soon as it answered it
+reported `10.52 (live)` with `stale: false`.

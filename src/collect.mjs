@@ -220,7 +220,7 @@ function liveBalance() {
     const d = JSON.parse(raw);
     const infos = Array.isArray(d.balance_infos) ? d.balance_infos : [];
     const pick = infos.find((b) => b.currency === "USD") || infos[0];
-    if (!pick) return null;
+    if (!pick) return cached ? { ...cached, stale: true } : null;
     const out = {
       at: Date.now(),
       available: d.is_available === true,
@@ -232,7 +232,9 @@ function liveBalance() {
     try { fs.mkdirSync(path.dirname(BALANCE_CACHE), { recursive: true }); fs.writeFileSync(BALANCE_CACHE, JSON.stringify(out)); } catch { /* non-fatal */ }
     return out;
   } catch {
-    return null;
+    // Never turn a failed read into a plausible-looking number: keep the last real
+    // balance and mark it stale, so the panel can say when it was read.
+    return cached ? { ...cached, stale: true } : null;
   }
 }
 
