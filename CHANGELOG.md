@@ -234,3 +234,13 @@ Verified live: `hasKey: true`, balance `10.65 (live)`, state age 11 s after the 
 
 Verified: with the endpoint temporarily unreachable the collector returned the cached value; as soon as it answered it
 reported `10.52 (live)` with `stale: false`.
+
+## [1.5.5] - 2026-12-10
+
+### 🐛 Bug Fixes & Corrections
+- **The balance was up to five minutes behind.** `BALANCE_TTL_MS` cached the API response for 5 minutes while the
+  collector (and the widget) refresh every 30–60 s, so a paid-down balance kept showing the old figure labelled
+  "as of HH:MM". The endpoint costs nothing, so the cache now lives 55 s and every refresh reads the real balance.
+
+### 🛠️ Maintenance & Refactoring
+- Changelog entries follow the project's five-section format from this version on.

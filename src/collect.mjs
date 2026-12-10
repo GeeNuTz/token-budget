@@ -171,7 +171,8 @@ function notify(title, body) {
 // (it is not the completions API). The key is read from the environment, else from
 // ~/.dsh/secrets/deepseek.key. It is never logged and never written anywhere.
 const BALANCE_CACHE = path.join(ROOT, "state", "balance-cache.json");
-const BALANCE_TTL_MS = 5 * 60 * 1000;
+// The endpoint is free; a 5-minute cache made a 30-second widget show a stale balance.
+const BALANCE_TTL_MS = 55 * 1000;
 
 /**
  * Key lookup, in order: environment, the secrets file, then the widget's own
