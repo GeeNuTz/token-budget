@@ -87,10 +87,12 @@ In the panel the widget is one thin row: balance, context percentage, mini bar. 
 
 ## ⚙️ Settings
 
-Right-click the widget → **Configure**. Every option below is a real key in the widget's KConfig
+Right-click the widget → **Configure**. The dialog is a three-section preferences window — **General**,
+**Colours**, **About** — with the labels on the right of each control, colour rows that show the swatch and the hex
+value, and a **Restore Defaults** button. Every option is a real key in the widget's KConfig
 (`contents/config/main.xml`), so it can also be scripted with `kwriteconfig6`/`kreadconfig6`.
 
-### Display Options
+### General → Display Options
 
 | Setting | Key | Default | What it does |
 | :--- | :--- | :--- | :--- |
@@ -103,7 +105,7 @@ Right-click the widget → **Configure**. Every option below is a real key in th
 | All-time API requests | `showRequests` | on | request count inside the all-time line |
 | Percent of balance used | `showPercent` | on | `26.2% of balance` |
 
-### Sizes
+### General → Sizes
 
 | Setting | Key | Default | Range |
 | :--- | :--- | :--- | :--- |
@@ -114,7 +116,7 @@ Right-click the widget → **Configure**. Every option below is a real key in th
 
 Presets: **Small** (9 / 12 / 17 / 24) · **Medium** (11 / 14 / 20 / 30) · **Large** (13 / 16 / 24 / 36).
 
-### Palette and theme
+### Colours → Palette and theme
 
 | Setting | Key | Default | Values |
 | :--- | :--- | :--- | :--- |
@@ -125,7 +127,7 @@ Presets: **Small** (9 / 12 / 17 / 24) · **Medium** (11 / 14 / 20 / 30) · **Lar
 | All time | `allTimeColor` | `#f2b134` | used when `theme = custom` |
 | Model label | `modelName` | `flash` | the text shown next to the session line |
 
-### API key
+### About → API key
 
 | Key | Default | What it does |
 | :--- | :--- | :--- |
@@ -134,7 +136,7 @@ Presets: **Small** (9 / 12 / 17 / 24) · **Medium** (11 / 14 / 20 / 30) · **Lar
 Lookup order: `DEEPSEEK_API_KEY` → `~/.dsh/secrets/deepseek.key` → this widget field. Empty falls back to the last
 real reading, then to `pricing.json:balanceUsd`.
 
-### Update
+### General → Update
 
 | Setting | Key | Default | Range |
 | :--- | :--- | :--- | :--- |

@@ -244,3 +244,18 @@ reported `10.52 (live)` with `stale: false`.
 
 ### 🛠️ Maintenance & Refactoring
 - Changelog entries follow the project's five-section format from this version on.
+
+## [1.5.6] - 2026-12-10
+
+### 🚀 Upgrades & New Features
+- **Settings rebuilt as a preferences window:** left section list (General / Colours / About), right page per
+  section, labelled rows, colour rows with swatch and hex, and a **Restore Defaults** button. Previously it was one
+  long scroll of controls.
+
+### 🛠️ Maintenance & Refactoring
+- Every `cfg_*` alias kept identical, so existing configs and `kwriteconfig6` scripts keep working.
+- README settings section follows the new tabs.
+
+### 🤝 Credits & Acknowledgments
+- **KDE HIG / System Settings layout** — KDE Community. The section-list-plus-page arrangement follows the pattern
+  used by KDE's own configuration modules.
