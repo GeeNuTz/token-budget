@@ -1,5 +1,84 @@
 # Changelog
 
+## [1.5.6] - 2026-12-10
+
+### 🚀 Upgrades & New Features
+- **Settings rebuilt as a preferences window:** left section list (General / Colours / About), right page per
+  section, labelled rows, colour rows with swatch and hex, and a **Restore Defaults** button. Previously it was one
+  long scroll of controls.
+
+### 🛠️ Maintenance & Refactoring
+- Every `cfg_*` alias kept identical, so existing configs and `kwriteconfig6` scripts keep working.
+- README settings section follows the new tabs.
+
+### 🤝 Credits & Acknowledgments
+- **KDE HIG / System Settings layout** — KDE Community. The section-list-plus-page arrangement follows the pattern
+  used by KDE's own configuration modules.
+## [1.5.5] - 2026-12-10
+
+### 🐛 Bug Fixes & Corrections
+- **The balance was up to five minutes behind.** `BALANCE_TTL_MS` cached the API response for 5 minutes while the
+  collector (and the widget) refresh every 30–60 s, so a paid-down balance kept showing the old figure labelled
+  "as of HH:MM". The endpoint costs nothing, so the cache now lives 55 s and every refresh reads the real balance.
+
+### 🛠️ Maintenance & Refactoring
+- Changelog entries follow the project's five-section format from this version on.
+
+## [1.5.4] - 2026-12-06
+
+### Fixed — the cached fallback was never actually in place
+
+- 1.5.1 claimed "on a failed fetch, keep the last real reading". The patch landed in a *different* `catch` block, so
+  `liveBalance()` still returned `null` and the panel fell back to the hand-typed baseline — which is exactly why it
+  read **$17.67 / baseline** again at 17:07.
+- Both exits are now covered: an unparsable response and a failed `curl` return the cached reading with
+  `stale: true`, so the panel shows `as of HH:MM UTC` instead of a baseline.
+
+Verified: with the endpoint temporarily unreachable the collector returned the cached value; as soon as it answered it
+reported `10.52 (live)` with `stale: false`.
+
+## [1.5.3] - 2026-12-06
+
+### Fixed — the panel was running QML from before 1.5.1
+
+- The widget said "No API key yet — press Settings" and showed **$17.67 cached**: it was still executing the QML loaded
+  when it was first added, so the 1.5.1 balance work never reached the screen. `plasmashell` was restarted, which
+  reloads every widget from the installed package.
+- That notice read the widget's own `apiKey` setting instead of the key the collector actually uses
+  (`~/.dsh/secrets/deepseek.key`). The collector now reports `hasKey`, and the notice appears only when it is false.
+- `hasKey` was first inserted into the wrong scope (`ReferenceError: hasKey is not defined`) — caught by running the
+  collector before reinstalling, not after.
+
+Verified live: `hasKey: true`, balance `10.65 (live)`, state age 11 s after the plasmashell restart.
+
+## [1.5.2] - 2026-12-06
+
+### Fixed — it now updates without being asked
+
+- `token-budget-refresh.service` ran `ExecStart=/usr/bin/env node …` and died every time with **status 127**: systemd
+  does not inherit the shell `PATH`, so `node` (linuxbrew) was not found. The unit now executes
+  `bin/collect.sh`, a wrapper with the absolute node path.
+- The timer fired **every 5 minutes**; a balance that changes between refreshes looked frozen. It is now **1 minute**,
+  and `src/install.sh` writes and enables both units, so a reinstall can't leave the timer broken.
+- The widget's own `executable` data source also goes through the same wrapper, so the on-screen refresh and the
+  background refresh share one code path.
+
+Verified: timer run at 09:09:33 → `state/token-state.json` written at 09:09:33, balance `10.67 (live)`, age 13 s.
+
+## [1.5.1] - 2026-12-06
+
+### Fixed — the balance said 17.67 while the platform said 10.67
+
+- On a failed or throttled balance fetch the collector fell back to `pricing.json:balanceUsd` — a number typed by hand
+  weeks ago — and the widget displayed it as the balance. It now falls back to the **last real reading**, labelled
+  `as of HH:MM UTC`; the typed number is only used when there has never been a reading, and then it says `baseline`.
+- `balanceSource` is `live` | `cached` | `baseline`, with `balanceAt` and `balanceStale`, so the panel can never present
+  a stale number as current again.
+- **Cost recalibrated against the platform's own total** for the same window: 8,156 requests · 3,327,371,104 tokens ·
+  $14.32. Model cost was $13.9411 raw → `calibration: 1.0272` (was 1.0125).
+- Request count stays a *step* count (steps that recorded usage), not the platform's HTTP request count — 7,942 vs
+  8,156 is the expected difference (failed and retried calls). The widget labels it `steps` in the detail line.
+
 ## [1.4.1] - 2026-12-05
 
 ### Fixed
@@ -20,10 +99,6 @@ One entry per release, newest first. Each release body on GitHub carries the sam
   the collector also still reads `DEEPSEEK_API_KEY` and `~/.dsh/secrets/deepseek.key`.
   It is used for nothing else: one free `GET /user/balance` call, cached five minutes.
 
-## Changes
-- Balance lookup order is environment → secrets file → widget setting, so an existing key keeps
-  working and a key typed into the widget needs no restart of anything else.
-
 ## 1.3.1 — 2026-11-28
 
 - Peak and off-peak times are shown in **your local time zone** instead of UTC: the badge now reads
@@ -38,9 +113,6 @@ One entry per release, newest first. Each release body on GitHub carries the sam
 - **Theme-aware colours**: a switch that takes accent, green and amber from the Plasma colour scheme
   instead of the palette, so the widget matches the rest of the desktop.
 
-## Changes
-- Panel row grown to 30 px with a larger balance so it stays readable next to the system tray.
-
 ## 1.2.3 — 2026-11-28
 
 - **Settings rebuilt as a proper dialog**, grouped like the widget reads: Display Options, Text Sizes,
@@ -48,12 +120,6 @@ One entry per release, newest first. Each release body on GitHub carries the sam
 - **Colour chips**: each status colour shows a swatch you can click to open a colour picker, its hex
   value, and a field for typing one — instead of three bare text boxes.
 - **Five palettes** as named presets (Aurora, Sunset, Violet, Ocean, Mono).
-
-## Changes
-- Popup header reads **DSH Usage**, balance is labelled "left", and the session section is
-  "CURRENT SESH" — the wording the widget is meant to use.
-- QML is split into small named components (SectionTitle, BigMoney, Meta, Divider, ProgressRow,
-  PeakBadge) instead of repeating label properties inline.
 
 ## 1.2.2 — 2026-11-28
 
@@ -65,9 +131,6 @@ One entry per release, newest first. Each release body on GitHub carries the sam
 - Popup order now follows the way the numbers are read: **balance**, then **this session**, then the
   **peak window badge**, then the context bar, then all time.
 - The peak badge is **red during peak hours and green off-peak**, instead of sharing the amber accent.
-
-## Bug Fixes
-- Section numbering in the QML comments no longer repeats `3`.
 
 ## 1.2.0 — 2026-11-28
 
@@ -81,38 +144,17 @@ One entry per release, newest first. Each release body on GitHub carries the sam
   explicit rather than implied.
 - Balance line is marked `live` when it comes from the platform account endpoint.
 
-## Changes
-- The context bar is a plain rectangle instead of a themed ProgressBar, so its colour follows the
-  accent and the 70% / 90% thresholds instead of the Plasma theme.
-- README now documents the settings, the visual hierarchy and what "percent of balance" means.
-
-## Bug Fixes
-- Hiding a section no longer leaves a stray separator behind.
-
 ## 1.1.1 — 2026-11-28
 
 - **Live balance**: the collector calls the platform's account endpoint (no token cost) and shows
   the real topped-up balance. The popup marks it `live`; when no valid key is present it says
   `copied` and keeps showing the value from `state/pricing.json`.
 
-## Changes
-- The key is read from `DEEPSEEK_API_KEY` or `~/.dsh/secrets/deepseek.key` (mode 600) and is never
-  logged, cached or written into the repository. The balance response is cached for 5 minutes.
-
 ## 1.1.0 — 2026-11-28
 
 - **Settings page**: choose which lines the popup shows (context bar, tokens left, this session, all time, API requests, balance, peak status) and set the title / value / label text sizes in pixels.
 - **Refresh interval** is configurable (5–600 s) instead of a fixed 30 s.
 - **All-time API requests** shown in the popup, counted from the same session records.
-
-## Changes
-- The session block is split across two lines (cost, then cache-hit / cache-miss), so a long session line is no longer elided to `569…`.
-- Token totals now carry an explicit **calibration** factor (1.0125 in `state/pricing.json`) so the estimate matches the platform's "Total cost" instead of drifting a percent low.
-- Balance updated to the dashboard value ($17.67) and labelled as copied, since no API key is stored on this machine.
-
-## Bug Fixes
-- The popup no longer elides the session line; it wraps instead.
-- Hidden lines no longer leave empty gaps in the popup.
 
 ## 1.0.1 — 2026-11-24
 
@@ -180,82 +222,40 @@ cd token-budget && ./src/install.sh
 - Requires Node (the widget shells out to `src/collect.mjs`).
 - Flash price rows were inferred from usage totals; replace with official rates.
 
-## [1.5.1] - 2026-12-06
+## Changes
+- Balance lookup order is environment → secrets file → widget setting, so an existing key keeps
+  working and a key typed into the widget needs no restart of anything else.
 
-### Fixed — the balance said 17.67 while the platform said 10.67
+## Changes
+- Panel row grown to 30 px with a larger balance so it stays readable next to the system tray.
 
-- On a failed or throttled balance fetch the collector fell back to `pricing.json:balanceUsd` — a number typed by hand
-  weeks ago — and the widget displayed it as the balance. It now falls back to the **last real reading**, labelled
-  `as of HH:MM UTC`; the typed number is only used when there has never been a reading, and then it says `baseline`.
-- `balanceSource` is `live` | `cached` | `baseline`, with `balanceAt` and `balanceStale`, so the panel can never present
-  a stale number as current again.
-- **Cost recalibrated against the platform's own total** for the same window: 8,156 requests · 3,327,371,104 tokens ·
-  $14.32. Model cost was $13.9411 raw → `calibration: 1.0272` (was 1.0125).
-- Request count stays a *step* count (steps that recorded usage), not the platform's HTTP request count — 7,942 vs
-  8,156 is the expected difference (failed and retried calls). The widget labels it `steps` in the detail line.
+## Changes
+- Popup header reads **DSH Usage**, balance is labelled "left", and the session section is
+  "CURRENT SESH" — the wording the widget is meant to use.
+- QML is split into small named components (SectionTitle, BigMoney, Meta, Divider, ProgressRow,
+  PeakBadge) instead of repeating label properties inline.
 
-## [1.5.2] - 2026-12-06
+## Bug Fixes
+- Section numbering in the QML comments no longer repeats `3`.
 
-### Fixed — it now updates without being asked
+## Changes
+- The context bar is a plain rectangle instead of a themed ProgressBar, so its colour follows the
+  accent and the 70% / 90% thresholds instead of the Plasma theme.
+- README now documents the settings, the visual hierarchy and what "percent of balance" means.
 
-- `token-budget-refresh.service` ran `ExecStart=/usr/bin/env node …` and died every time with **status 127**: systemd
-  does not inherit the shell `PATH`, so `node` (linuxbrew) was not found. The unit now executes
-  `bin/collect.sh`, a wrapper with the absolute node path.
-- The timer fired **every 5 minutes**; a balance that changes between refreshes looked frozen. It is now **1 minute**,
-  and `src/install.sh` writes and enables both units, so a reinstall can't leave the timer broken.
-- The widget's own `executable` data source also goes through the same wrapper, so the on-screen refresh and the
-  background refresh share one code path.
+## Bug Fixes
+- Hiding a section no longer leaves a stray separator behind.
 
-Verified: timer run at 09:09:33 → `state/token-state.json` written at 09:09:33, balance `10.67 (live)`, age 13 s.
+## Changes
+- The key is read from `DEEPSEEK_API_KEY` or `~/.dsh/secrets/deepseek.key` (mode 600) and is never
+  logged, cached or written into the repository. The balance response is cached for 5 minutes.
 
-## [1.5.3] - 2026-12-06
+## Changes
+- The session block is split across two lines (cost, then cache-hit / cache-miss), so a long session line is no longer elided to `569…`.
+- Token totals now carry an explicit **calibration** factor (1.0125 in `state/pricing.json`) so the estimate matches the platform's "Total cost" instead of drifting a percent low.
+- Balance updated to the dashboard value ($17.67) and labelled as copied, since no API key is stored on this machine.
 
-### Fixed — the panel was running QML from before 1.5.1
+## Bug Fixes
+- The popup no longer elides the session line; it wraps instead.
+- Hidden lines no longer leave empty gaps in the popup.
 
-- The widget said "No API key yet — press Settings" and showed **$17.67 cached**: it was still executing the QML loaded
-  when it was first added, so the 1.5.1 balance work never reached the screen. `plasmashell` was restarted, which
-  reloads every widget from the installed package.
-- That notice read the widget's own `apiKey` setting instead of the key the collector actually uses
-  (`~/.dsh/secrets/deepseek.key`). The collector now reports `hasKey`, and the notice appears only when it is false.
-- `hasKey` was first inserted into the wrong scope (`ReferenceError: hasKey is not defined`) — caught by running the
-  collector before reinstalling, not after.
-
-Verified live: `hasKey: true`, balance `10.65 (live)`, state age 11 s after the plasmashell restart.
-
-## [1.5.4] - 2026-12-06
-
-### Fixed — the cached fallback was never actually in place
-
-- 1.5.1 claimed "on a failed fetch, keep the last real reading". The patch landed in a *different* `catch` block, so
-  `liveBalance()` still returned `null` and the panel fell back to the hand-typed baseline — which is exactly why it
-  read **$17.67 / baseline** again at 17:07.
-- Both exits are now covered: an unparsable response and a failed `curl` return the cached reading with
-  `stale: true`, so the panel shows `as of HH:MM UTC` instead of a baseline.
-
-Verified: with the endpoint temporarily unreachable the collector returned the cached value; as soon as it answered it
-reported `10.52 (live)` with `stale: false`.
-
-## [1.5.5] - 2026-12-10
-
-### 🐛 Bug Fixes & Corrections
-- **The balance was up to five minutes behind.** `BALANCE_TTL_MS` cached the API response for 5 minutes while the
-  collector (and the widget) refresh every 30–60 s, so a paid-down balance kept showing the old figure labelled
-  "as of HH:MM". The endpoint costs nothing, so the cache now lives 55 s and every refresh reads the real balance.
-
-### 🛠️ Maintenance & Refactoring
-- Changelog entries follow the project's five-section format from this version on.
-
-## [1.5.6] - 2026-12-10
-
-### 🚀 Upgrades & New Features
-- **Settings rebuilt as a preferences window:** left section list (General / Colours / About), right page per
-  section, labelled rows, colour rows with swatch and hex, and a **Restore Defaults** button. Previously it was one
-  long scroll of controls.
-
-### 🛠️ Maintenance & Refactoring
-- Every `cfg_*` alias kept identical, so existing configs and `kwriteconfig6` scripts keep working.
-- README settings section follows the new tabs.
-
-### 🤝 Credits & Acknowledgments
-- **KDE HIG / System Settings layout** — KDE Community. The section-list-plus-page arrangement follows the pattern
-  used by KDE's own configuration modules.
