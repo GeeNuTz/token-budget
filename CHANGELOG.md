@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.5.7] - 2026-12-10
+
+### 🐛 Bug Fixes & Corrections
+- **The changelog was appended at the bottom.** Entries for 1.5.5 and 1.5.6 sat below 1.4.1, so the newest version
+  was invisible to a reader and the release gate compared against 1.4.1. The file now reads newest-first.
+- **`metadata.json` still said 1.4.0** while the code was at 1.5.6; both are now in step.
+
+### 🚀 Upgrades & New Features
+- None.
+
+### 🔌 Addons & Extensions
+- Nothing new.
+
+### 🛠️ Maintenance & Refactoring
+- Nothing else changed in this release.
+
+### 🤝 Credits & Acknowledgments
+- **The new changelog-order gate** — it found this on its first run.
+
 ## [1.5.6] - 2026-12-10
 
 ### 🚀 Upgrades & New Features
